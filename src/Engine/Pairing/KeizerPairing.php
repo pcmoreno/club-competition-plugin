@@ -60,7 +60,7 @@ final class KeizerPairing implements PerRoundPairing
 
         $byes = [];
         if (count($order) % 2 === 1) {
-            $bye   = $this->chooseBye($order, $history, $standings, $season);
+            $bye   = $this->chooseBye($order, $standings);
             $order = array_values(array_filter($order, static fn (SeasonPlayer $p) => $p->id !== $bye->id));
             $byes[] = ['season_player_id' => $bye->id, 'bye_type' => ByeType::PairingBye->value];
         }
@@ -1081,13 +1081,14 @@ final class KeizerPairing implements PerRoundPairing
      * — it is what stops the same regular losing two evenings while others lose
      * none. Fewest rather than none, so the rule survives the wrap-around: a
      * field on one apiece is wholly eligible, while somebody on three waits for
-     * the rest to catch up. The byeChoice setting only picks among those left.
+     * the rest to catch up. The byeChoice setting only picks among those left;
+     * a random draw skips the top byeProtectedTop of the ranking unless that
+     * leaves nobody, and is drawn afresh each time the round is generated.
      *
      * @param  non-empty-list<SeasonPlayer> $order only reached on an odd field, so never fewer than three
-     * @param  list<Game>                   $history
      * @param  list<StandingsSnapshot>      $standings
      */
-    private function chooseBye(array $order, array $history, array $standings, Season $season): SeasonPlayer
+    private function chooseBye(array $order, array $standings): SeasonPlayer
     {
         $taken = [];
         foreach ($standings as $snapshot) {
@@ -1102,11 +1103,10 @@ final class KeizerPairing implements PerRoundPairing
             return $eligible[count($eligible) - 1];
         }
 
-        // Drawn from the season and the round's field rather than the clock, so
-        // regenerating a draft board gives the same player rather than quietly
-        // moving the bye onto someone else.
-        $seed = crc32($season->id . ':' . count($history) . ':' . implode(',', array_map(static fn (SeasonPlayer $p) => $p->id, $eligible)));
+        $protected = array_map(static fn (SeasonPlayer $p) => $p->id, array_slice($order, 0, $this->settings->byeProtectedTop()));
+        $drawable  = array_values(array_filter($eligible, static fn (SeasonPlayer $p) => !in_array($p->id, $protected, true)));
+        $pool      = $drawable !== [] ? $drawable : $eligible;
 
-        return $eligible[$seed % count($eligible)];
+        return $pool[random_int(0, count($pool) - 1)];
     }
 }

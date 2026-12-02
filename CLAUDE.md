@@ -152,6 +152,12 @@ awkward remainder in the middle of the field instead of dumping it on the
 weakest players. Standard and colour-aware algorithms are built; the weighted
 variants are exposed but coerce back to standard.
 
+**The pairing bye** (`chooseBye`) goes to a present player with the fewest
+pairing byes so far; `byeChoice` picks among them. Random is drawn afresh on
+every generate and skips the top `byeProtectedTop` of the pairing order
+(Sevilla's "Avoid pairing allocated bye for top", default 0) unless nobody else
+is left; Lowest ranked ignores it, as Sevilla's "bye weakest" does.
+
 **Rematches are discouraged, not forbidden.** `Pairing ▸ Values` sets a minimum
 gap (`roundsBetweenSamePairing`, 10), the same gap counted in games
 (`playsBetweenSamePairing`, 5) and a season maximum (`maxSamePairings`, 4), and

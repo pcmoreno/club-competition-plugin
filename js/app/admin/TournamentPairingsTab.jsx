@@ -9,6 +9,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { Notice, ConfirmModal } from '../components/ui';
 import { categoryLabel } from '../components/game';
+import { StandingsTable } from '../components/StandingsTable';
 import {
 	ROUND_STATUS_LABELS,
 	ROUND_EDITABLE,
@@ -114,6 +115,9 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 			} ),
 		enabled: previousRoundId !== null,
 	} );
+	const standingsRows = standingsData?.standings ?? [];
+	const previousRound =
+		ordered.find( ( r ) => r.id === previousRoundId ) ?? null;
 	const scoreOf = useMemo( () => {
 		const map = {};
 		for ( const r of standingsData?.standings ?? [] ) {
@@ -977,6 +981,29 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 					</div>
 				) }
 			</div>
+
+			<section className="border-t border-rule pt-4">
+				<h3 className="mb-3 font-serif text-lg">
+					{ previousRound
+						? `Standings after round ${ previousRound.round_number }`
+						: 'Standings' }
+				</h3>
+				{ standingsRows.length > 0 ? (
+					<StandingsTable
+						key={ season.id }
+						rows={ standingsRows }
+						total={ standingsRows.length }
+						seasonId={ season.id }
+						linkPlayers={ false }
+					/>
+				) : (
+					<Notice>
+						{ previousRound
+							? `No standings for round ${ previousRound.round_number } yet — they are written when it is completed.`
+							: 'The first round starts from no standings.' }
+					</Notice>
+				) }
+			</section>
 
 			{ confirmAdvance && nextStatus && (
 				<ConfirmModal

@@ -226,22 +226,6 @@ final class KeizerPairingTest extends TestCase
     }
 
     #[Test]
-    public function the_bye_is_stable_when_the_same_round_is_paired_again(): void
-    {
-        $roster    = $this->roster(9);
-        $standings = $this->standings($roster);
-
-        $first  = $this->pair($roster, [], $standings);
-        $second = $this->pair($roster, [], $standings);
-
-        self::assertSame(
-            $first->byes[0]['season_player_id'],
-            $second->byes[0]['season_player_id'],
-            'Regenerating a draft round must not move the bye onto someone else.'
-        );
-    }
-
-    #[Test]
     public function it_pairs_nothing_when_only_one_player_turns_up(): void
     {
         $roster = $this->roster(1);
