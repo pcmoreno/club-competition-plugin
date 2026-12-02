@@ -35,7 +35,7 @@ final class StrongerPreferenceWins implements SettingInterface
             'key'     => self::KEY,
             'label'   => 'Colour goes to whoever needs it most',
             'type'    => FieldType::Toggle->value,
-            'hint'    => 'Off, the priority above settles it. On, the player further out of colour balance wins.',
+            'hint'    => 'When both players want the same colour. On, a player out of colour balance beats one who only wants to alternate. Off, whoever is further out of balance wins.',
             'default' => self::DEFAULT,
         ];
     }
