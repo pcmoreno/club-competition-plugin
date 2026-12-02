@@ -7,6 +7,7 @@ namespace SCS\Engine\Settings;
 use SCS\Engine\Settings\Setting\Algorithm;
 use SCS\Engine\Settings\Setting\BottomUpPairing;
 use SCS\Engine\Settings\Setting\ByeChoice;
+use SCS\Engine\Settings\Setting\ByeProtectedTop;
 use SCS\Engine\Settings\Setting\CategoryPairing;
 use SCS\Engine\Settings\Setting\Colors;
 use SCS\Engine\Settings\Setting\ColorTie;
@@ -68,6 +69,7 @@ final class KeizerPairingSettings implements TournamentPairingSettings
         private readonly int $maxColourDifference = MaxColourDifference::DEFAULT,
         private readonly int $maxRatingDifference = MaxRatingDifference::DEFAULT,
         private readonly int $maxSameColourRun = MaxSameColourRun::DEFAULT,
+        private readonly int $byeProtectedTop = ByeProtectedTop::DEFAULT,
         private readonly ?int $numberOfRounds = null,
     ) {
     }
@@ -178,6 +180,11 @@ final class KeizerPairingSettings implements TournamentPairingSettings
         return $this->byeChoice;
     }
 
+    public function byeProtectedTop(): int
+    {
+        return $this->byeProtectedTop;
+    }
+
     public function colorRule(): ColorRule
     {
         return $this->colorRule;
@@ -215,6 +222,7 @@ final class KeizerPairingSettings implements TournamentPairingSettings
             MaxColourDifference::KEY => $this->maxColourDifference,
             MaxRatingDifference::KEY => $this->maxRatingDifference,
             MaxSameColourRun::KEY    => $this->maxSameColourRun,
+            ByeProtectedTop::KEY     => $this->byeProtectedTop,
             NumberOfRounds::KEY  => $this->numberOfRounds,
         ];
     }
@@ -246,6 +254,7 @@ final class KeizerPairingSettings implements TournamentPairingSettings
             (new MaxColourDifference())->field(),
             (new MaxRatingDifference())->field(),
             (new MaxSameColourRun())->field(),
+            (new ByeProtectedTop())->field(),
             (new NumberOfRounds())->field(),
         ];
     }
@@ -283,6 +292,7 @@ final class KeizerPairingSettings implements TournamentPairingSettings
             maxColourDifference: (new MaxColourDifference())->normalise($values[MaxColourDifference::KEY] ?? null),
             maxRatingDifference: (new MaxRatingDifference())->normalise($values[MaxRatingDifference::KEY] ?? null),
             maxSameColourRun:    (new MaxSameColourRun())->normalise($values[MaxSameColourRun::KEY] ?? null),
+            byeProtectedTop:     (new ByeProtectedTop())->normalise($values[ByeProtectedTop::KEY] ?? null),
             numberOfRounds:  (new NumberOfRounds())->normalise($values[NumberOfRounds::KEY] ?? null),
         );
     }

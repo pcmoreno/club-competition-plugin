@@ -14,10 +14,9 @@ namespace SCS\Entity\Enum;
  * standings — so a round paired before its predecessor is completed cannot see
  * that predecessor's bye.
  *
- * Random is Sevilla's default for ladder systems, and the club's. The draw is
- * taken from the round rather than the clock, so it stays arbitrary between
- * rounds while giving the same answer every time a given round is generated —
- * regenerating a draft board can't quietly move the bye onto someone else.
+ * Random is Sevilla's default for ladder systems, and the club's. It is drawn
+ * afresh each time a round is generated, and skips the top of the ranking set
+ * by `byeProtectedTop` (Sevilla's "Avoid pairing allocated bye for top").
  *
  * The unimplemented entries are not really alternative *choices*: three of them
  * are different mechanics, where the bye falls out of the pairing rather than
