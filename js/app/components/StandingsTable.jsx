@@ -14,14 +14,15 @@ const decimal = ( n, places ) =>
 // the value.
 const COLUMNS = {
 	position: { label: 'Rank', dir: 'asc', width: 'w-16' },
-	name: { label: 'Player' },
+	name: { label: 'Player', left: true },
 	category: {
 		label: 'Cat',
+		left: true,
 		hideEmpty: ( v ) => v != null && v !== '',
 		className: 'whitespace-nowrap text-ink-3',
 	},
-	rating: { label: 'Rating', dir: 'desc', mono: true },
-	start_rating: { label: 'Start', dir: 'desc', mono: true },
+	rating: { label: 'KNSB Rating', dir: 'desc', mono: true },
+	start_rating: { label: 'Rating', dir: 'desc', mono: true },
 	games: { label: 'Games', dir: 'desc', mono: true },
 	keizer_score: {
 		label: 'Score',
@@ -141,7 +142,7 @@ export function StandingsTable( {
 									col={ col }
 									sort={ sort }
 									onSort={ onSort }
-									className={ col.width ?? '' }
+									className={ `text-center ${ col.width ?? '' }` }
 								/>
 							) : (
 								<th
@@ -217,7 +218,7 @@ function Cell( { col, value } ) {
 	const tone = col.className ?? ( col.strong ? 'text-ink' : 'text-ink-3' );
 	return (
 		<td
-			className={ `px-4 py-2.5 ${
+			className={ `px-4 py-2.5 ${ col.left ? '' : 'text-center' } ${
 				col.mono ? 'num font-mono' : ''
 			} ${ tone }` }
 		>
