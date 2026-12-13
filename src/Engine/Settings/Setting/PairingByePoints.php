@@ -13,7 +13,7 @@ final class PairingByePoints implements SettingInterface
 
     public const DEFAULT = 1.0;
 
-    public const MAX = 10.0;
+    public const CHOICES = [0.0, 0.5, 1.0];
 
     public function key(): string
     {
@@ -26,12 +26,14 @@ final class PairingByePoints implements SettingInterface
         return [
             'key'     => self::KEY,
             'label'   => 'Points for a pairing bye',
-            'type'    => FieldType::Number->value,
+            'type'    => FieldType::Select->value,
             'hint'    => 'What a pairing bye adds to the points column. It doesn’t change the Keizer score, which prices the bye through the bye types. Other byes add no points.',
             'default' => self::DEFAULT,
-            'min'     => 0,
-            'max'     => self::MAX,
-            'step'    => 0.5,
+            'options' => [
+                ['value' => '0', 'label' => 'None'],
+                ['value' => '0.5', 'label' => 'Half a point'],
+                ['value' => '1', 'label' => 'A full point'],
+            ],
         ];
     }
 
@@ -41,6 +43,6 @@ final class PairingByePoints implements SettingInterface
             return self::DEFAULT;
         }
 
-        return max(0.0, min((float)$raw, self::MAX));
+        return ByeTypes::nearest((float)$raw, self::CHOICES);
     }
 }

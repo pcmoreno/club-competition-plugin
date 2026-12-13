@@ -169,10 +169,11 @@ fractions of the player's own value.
 - **Add own value to the score** (on) — each score starts from the player's own
   value. Off, a score is only what was taken off opponents, and a loss scores
   exactly zero.
-- **Points for a pairing bye** (1) — what a pairing bye adds to the points
-  column, which counts game results alongside the Keizer score. It doesn't
-  change the Keizer score itself. No other bye type adds points under Keizer:
-  their values are fractions of the player's own value, not points.
+- **Points for a pairing bye** (*A full point*) — none, half a point or a full
+  point: what a pairing bye adds to the points column, which counts game results
+  alongside the Keizer score. It doesn't change the Keizer score itself. No other
+  bye type adds points under Keizer: their values are fractions of the player's
+  own value, not points.
 
 **Player valuation**
 
@@ -265,8 +266,8 @@ The schedule can be regenerated only while every round is still a draft.
 Used by Manual and Round-robin. Points are simply added up.
 
 - **Game outcomes** — Win 1, Draw 0.5, Loss 0.
-- **Bye types** — see below. Defaults: pairing bye 1, club duty 0.5, personal 0,
-  absent without notice 0.
+- **Bye types** — see below. Here a bye's value is points, so it is 0, 0.5 or 1.
+  Defaults: pairing bye 1, club duty 0.5, personal 0, absent without notice 0.
 - **Rank by** (*Points*) — what the standings are sorted on: points, TPR,
   Sonneborn-Berger, Buchholz or wins.
 - **Tiebreakers** — see below.

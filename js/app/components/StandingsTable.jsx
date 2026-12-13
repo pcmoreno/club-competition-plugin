@@ -6,9 +6,6 @@ import { pieceForRank } from './game';
 const signed = ( n ) => ( n > 0 ? `+${ n }` : `${ n }` );
 const decimal = ( n, places ) =>
 	Number.isFinite( Number( n ) ) ? Number( n ).toFixed( places ) : '—';
-// Half points read as 1.0 / 0.5; anything finer (a 0.25 bye) keeps two places.
-const points = ( n ) =>
-	decimal( n, Number.isInteger( Number( n ) * 2 ) ? 1 : 2 );
 
 // Every column the display settings can pick, keyed by its StandingsColumn
 // value. `sort` names the row field it sorts on (none for the name), `dir` the
@@ -47,7 +44,7 @@ const COLUMNS = {
 		dir: 'desc',
 		mono: true,
 		strong: true,
-		cell: ( r ) => points( r.classical_points ),
+		cell: ( r ) => decimal( r.classical_points, 1 ),
 	},
 	wins: { label: 'W', sort: 'wins', dir: 'desc', mono: true },
 	draws: { label: 'D', sort: 'draws', dir: 'desc', mono: true },
