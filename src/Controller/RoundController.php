@@ -8,6 +8,7 @@ use SCS\Entity\Enum\AttendanceStatus;
 use SCS\Entity\Enum\ByeType;
 use SCS\Entity\Enum\GameResult;
 use SCS\Entity\Enum\RoundStatus;
+use SCS\Exception\ByeRequiredException;
 use SCS\Exception\NotFoundException;
 use SCS\Exception\ValidationException;
 use SCS\Repository\AttendanceRepository;
@@ -161,7 +162,7 @@ class RoundController extends RestController
     /**
      * Build this round's boards from the standings. Only for a per-round system
      * (Keizer); the service refuses a full-schedule one, and refuses a round
-     * that already has pairings.
+     * with fewer than two players left off its boards.
      */
     public function generatePairings(\WP_REST_Request $request): \WP_REST_Response
     {
@@ -171,7 +172,17 @@ class RoundController extends RestController
                 throw new NotFoundException('Round not found.');
             }
 
-            $games = $this->roundService->pairRound($round);
+            $byeId = $request->get_param('bye_season_player_id');
+
+            try {
+                $games = $this->roundService->pairRound($round, is_numeric($byeId) ? (int)$byeId : null);
+            } catch (ByeRequiredException $e) {
+                return new \WP_REST_Response([
+                    'error'      => $e->getMessage(),
+                    'code'       => 'bye_required',
+                    'candidates' => $e->candidates,
+                ], \WP_Http::CONFLICT);
+            }
 
             return $this->created([
                 'games' => array_map(
@@ -179,6 +190,21 @@ class RoundController extends RestController
                     $games
                 ),
             ]);
+        });
+    }
+
+    /** Remove every board of the round, and its pairing bye. */
+    public function clearPairings(\WP_REST_Request $request): \WP_REST_Response
+    {
+        return $this->handle(function () use ($request) {
+            $round = $this->roundRepository->findById((int)$request->get_param('id'));
+            if ($round === null) {
+                throw new NotFoundException('Round not found.');
+            }
+
+            $this->roundService->clearPairings($round);
+
+            return $this->noContent();
         });
     }
 

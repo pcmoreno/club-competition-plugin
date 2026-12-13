@@ -14,14 +14,18 @@ namespace SCS\Entity\Enum;
  * standings — so a round paired before its predecessor is completed cannot see
  * that predecessor's bye.
  *
- * Random is Sevilla's default for ladder systems, and the club's. It is drawn
- * afresh each time a round is generated, and skips the top of the ranking set
- * by `byeProtectedTop` (Sevilla's "Avoid pairing allocated bye for top").
+ * Random is Sevilla's default for ladder systems. It is drawn afresh each time
+ * a round is generated, and skips the top of the ranking set by
+ * `byeProtectedTop` (Sevilla's "Avoid pairing allocated bye for top").
+ *
+ * Manual is the club's: the organiser names the bye when Generate meets an odd
+ * field, from everyone present (RoundService::manualBye), so the fewest-byes
+ * rule does not bind it. The engine never sees that player.
  *
  * The unimplemented entries are not really alternative *choices*: three of them
  * are different mechanics, where the bye falls out of the pairing rather than
- * being picked beforehand, one wants an admin to name the player, and a pairing
- * number is a round-robin idea with no meaning in a ladder.
+ * being picked beforehand, and a pairing number is a round-robin idea with no
+ * meaning in a ladder.
  */
 enum PairingByeChoice: string
 {
@@ -50,6 +54,6 @@ enum PairingByeChoice: string
 
     public function isImplemented(): bool
     {
-        return $this === self::Random || $this === self::LowestRanked;
+        return $this === self::Random || $this === self::LowestRanked || $this === self::Manual;
     }
 }

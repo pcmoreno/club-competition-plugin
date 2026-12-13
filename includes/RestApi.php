@@ -525,9 +525,16 @@ class RestApi
 
             // ── Games ─────────────────────────────────────────────────────────
             register_rest_route('scs/v1', '/rounds/(?P<id>\d+)/games', [
-                'methods'             => 'POST',
-                'callback'            => [$rounds, 'createGame'],
-                'permission_callback' => $isAdmin,
+                [
+                    'methods'             => 'POST',
+                    'callback'            => [$rounds, 'createGame'],
+                    'permission_callback' => $isAdmin,
+                ],
+                [
+                    'methods'             => 'DELETE',
+                    'callback'            => [$rounds, 'clearPairings'],
+                    'permission_callback' => $isAdmin,
+                ],
             ]);
 
             register_rest_route('scs/v1', '/games/(?P<id>\d+)/result', [

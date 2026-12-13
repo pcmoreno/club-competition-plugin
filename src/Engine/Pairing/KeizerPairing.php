@@ -51,9 +51,19 @@ final class KeizerPairing implements PerRoundPairing
      * @param list<Game>              $history   every game played so far
      * @param list<StandingsSnapshot> $standings the ranking to pair from
      */
-    public function pairNextRound(Season $season, array $roster, array $history, array $standings): PairingResult
+    public function pairNextRound(Season $season, array $roster, array $history, array $standings, array $fixed = []): PairingResult
     {
         $order = $this->pairingOrder($roster, $history, $standings);
+
+        // Hand-made boards stay as they are; everyone else is paired around them.
+        $fixedIds = [];
+        foreach ($fixed as $game) {
+            $fixedIds[$game->white_season_player_id] = true;
+            $fixedIds[$game->black_season_player_id] = true;
+        }
+        $sheetRank = $this->rankIndex($order);
+        $order     = array_values(array_filter($order, static fn (SeasonPlayer $p) => !isset($fixedIds[$p->id])));
+
         if (count($order) < 2) {
             return PairingResult::empty();
         }
@@ -80,18 +90,35 @@ final class KeizerPairing implements PerRoundPairing
         // Board 1 is the pair containing the highest ranked player, which is
         // what an organiser expects reading down the sheet — the order boards
         // were *made* in alternates between the ends of the field and would
-        // number them nonsensically.
-        usort($pairs, static fn (array $x, array $y) => min($rank[$x[0]->id], $rank[$x[1]->id]) <=> min($rank[$y[0]->id], $rank[$y[1]->id]));
+        // number them nonsensically. Hand-made boards are sorted in with the
+        // rest, as Sevilla's "Sort pairing according to ranking" does.
+        $sheet = [];
+        foreach ($pairs as $pair) {
+            $sheet[] = ['at' => min($sheetRank[$pair[0]->id], $sheetRank[$pair[1]->id]), 'pair' => $pair, 'game' => null];
+        }
+        foreach ($fixed as $game) {
+            $at      = min($sheetRank[$game->white_season_player_id] ?? PHP_INT_MAX, $sheetRank[$game->black_season_player_id] ?? PHP_INT_MAX);
+            $sheet[] = ['at' => $at, 'pair' => null, 'game' => $game];
+        }
+        usort($sheet, static fn (array $x, array $y) => $x['at'] <=> $y['at']);
 
-        $pairings = [];
-        $board    = 1;
-        foreach ($pairs as [$a, $b]) {
+        $pairings    = [];
+        $fixedBoards = [];
+        $board       = 1;
+        foreach ($sheet as $entry) {
+            if ($entry['game'] !== null) {
+                $fixedBoards[] = ['game_id' => $entry['game']->id, 'board' => $board++];
+
+                continue;
+            }
+
+            [$a, $b]         = $entry['pair'];
             [$white, $black] = $this->assignColours($a, $b, $colours, $mutual, $rank, $board);
 
             $pairings[] = ['white' => $white->id, 'black' => $black->id, 'board' => $board++];
         }
 
-        return new PairingResult($pairings, $byes);
+        return new PairingResult($pairings, $byes, $fixedBoards);
     }
 
     /**
@@ -1101,6 +1128,10 @@ final class KeizerPairing implements PerRoundPairing
 
         if ($this->settings->byeChoice() === PairingByeChoice::LowestRanked) {
             return $eligible[count($eligible) - 1];
+        }
+
+        if ($this->settings->byeChoice() === PairingByeChoice::Manual) {
+            throw new \LogicException('A manual bye is taken out of the roster before pairing.');
         }
 
         $protected = array_map(static fn (SeasonPlayer $p) => $p->id, array_slice($order, 0, $this->settings->byeProtectedTop()));

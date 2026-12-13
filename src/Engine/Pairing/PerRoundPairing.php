@@ -13,6 +13,7 @@ interface PerRoundPairing extends PairingEngineInterface
      * @param list<\SCS\Entity\SeasonPlayer>       $roster    present players for the round
      * @param list<\SCS\Entity\Game>               $history   prior games (no-repeat, colour balance)
      * @param list<\SCS\Entity\StandingsSnapshot>  $standings current standings (score proximity)
+     * @param list<\SCS\Entity\Game>               $fixed     boards already made by hand this round, kept and renumbered
      */
-    public function pairNextRound(Season $season, array $roster, array $history, array $standings): PairingResult;
+    public function pairNextRound(Season $season, array $roster, array $history, array $standings, array $fixed = []): PairingResult;
 }
