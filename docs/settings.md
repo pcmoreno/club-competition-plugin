@@ -60,17 +60,25 @@ neighbours in the ranking are paired.
   on. Off, pairing alternates: top, bottom, next top, next bottom. On, the whole
   top half is paired first, then the bottom half from the lowest up.
 
+**Boards made by hand** are kept when you press Generate: you can pair a
+couple of players yourself first and let Keizer pair the rest. The whole
+sheet is then numbered by ranking, your boards included.
+
 **Pairing bye** — given when an odd number of players are present.
 
-- **Who takes the bye** (*At random*) — the bye always goes to someone among
-  the present players with the **fewest pairing byes so far**: once everyone
-  has had one, everyone is eligible again. This setting picks among them.
-  *At random* draws again each time the round is generated. *Lowest ranked*
-  takes the bottom player of that group.
+- **Who takes the bye** (*At random*) — *At random* and *Lowest ranked* give
+  the bye to someone among the present players with the **fewest pairing byes
+  so far**: once everyone has had one, everyone is eligible again. *At random*
+  draws again each time the round is generated. *Lowest ranked* takes the
+  bottom player of that group. *Chosen by the organiser* (Sevilla's "Manual")
+  asks when Generate meets an odd number of players: a popup lists everyone
+  present, fewest byes first and then lowest enrolment rating, and the player
+  you pick goes into the pairing-bye box while the rest are paired. Anyone
+  present can be picked; the bye counts in the list are your guide.
 - **Avoid the pairing bye for the top** (0) — Sevilla's "Avoid pairing
   allocated bye for top". With 10, the top 10 of the ranking are never drawn,
-  unless nobody else is eligible. Zero protects nobody. Ignored with *Lowest
-  ranked*.
+  unless nobody else is eligible. Zero protects nobody. Only used with *At
+  random*.
 
 Only pairing byes count towards "fewest". Club duty, personal absence and
 no-shows don't.

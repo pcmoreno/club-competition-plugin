@@ -24,7 +24,7 @@ final class ByeChoice implements SettingInterface
             'key'     => self::KEY,
             'label'   => 'Who takes the bye',
             'type'    => FieldType::Select->value,
-            'hint'    => 'The bye goes to whoever has had fewest so far, counted from the last completed round and among the players present. This rule chooses between them; a random draw changes each time the round is generated.',
+            'hint'    => 'At random or lowest ranked, the bye goes to whoever has had fewest so far, counted from the last completed round and among the players present, and this rule chooses between them; a random draw changes each time the round is generated. Chosen by the organiser asks you to pick anyone present when Generate meets an odd number of players.',
             'default' => PairingByeChoice::Random->value,
             'options' => array_map(
                 static fn (PairingByeChoice $c) => [

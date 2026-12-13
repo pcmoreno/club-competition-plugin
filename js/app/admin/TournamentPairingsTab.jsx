@@ -10,6 +10,7 @@ import { api } from '../api/client';
 import { Notice, ConfirmModal } from '../components/ui';
 import { categoryLabel } from '../components/game';
 import { StandingsTable } from '../components/StandingsTable';
+import { ManualByeDialog } from './ManualByeDialog';
 import {
 	ROUND_STATUS_LABELS,
 	ROUND_EDITABLE,
@@ -20,13 +21,16 @@ import {
 } from './tournamentShared';
 import { keys } from '../api/keys';
 
+const isByeRequired = ( error ) =>
+	error?.status === 409 && error?.body?.code === 'bye_required';
+
 // Why Generate is unavailable, as its tooltip; undefined when it can run.
-function generateBlocker( { season, games, blockingRound } ) {
+function generateBlocker( { season, toGenerate, blockingRound } ) {
 	if ( ! season.generates_pairings ) {
 		return 'Automatic pairing isn’t available for this system yet — build the board by hand below.';
 	}
-	if ( games.length > 0 ) {
-		return 'This round already has pairings. Remove them to generate again.';
+	if ( toGenerate < 2 ) {
+		return 'Everyone present is already paired. Remove boards to generate them again.';
 	}
 	if ( blockingRound !== null ) {
 		return `Complete round ${ blockingRound } first — the board is built from the standings, and those are written when a round is completed. You can still pair this round by hand below.`;
@@ -51,6 +55,7 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 	const [ confirmAdvance, setConfirmAdvance ] = useState( false );
 	const [ confirmReopen, setConfirmReopen ] = useState( false );
 	const [ confirmGenerate, setConfirmGenerate ] = useState( false );
+	const [ confirmClear, setConfirmClear ] = useState( false );
 	// The round's date, held locally so the input doesn't snap back to the stored
 	// value between the change and the refetch that confirms it.
 	const [ dateDraft, setDateDraft ] = useState( null );
@@ -127,7 +132,7 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 	}, [ standingsData ] );
 
 	// Bye types the season defines (scoring settings), minus the reserved pairing
-	// bye which the engine assigns to the odd player automatically.
+	// bye which Generate assigns to the odd player out.
 	const { data: settingsData } = useQuery( {
 		queryKey: keys.seasonSettings( season.id ),
 		queryFn: () => api.get( `seasons/${ season.id }/settings` ),
@@ -228,13 +233,35 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 		},
 	} );
 
-	// Per-round systems pair the selected round from the standings. The backend
-	// refuses a round that already has games, so this can't quietly discard a
-	// board an admin has adjusted by hand.
+	// Per-round systems pair the selected round from the standings. Boards
+	// already made are kept, and the rest are paired around them.
+	// Under a manual bye an odd field comes back as `bye_required`, with the
+	// players to choose from; the choice is posted back with the same request.
+	const [ byeCandidates, setByeCandidates ] = useState( null );
 	const generatePairings = useMutation( {
-		mutationFn: () =>
-			api.post( `rounds/${ currentRoundId }/pairings/generate`, {} ),
-		onSuccess: invalidateRound,
+		mutationFn: ( byeId ) =>
+			api.post(
+				`rounds/${ currentRoundId }/pairings/generate`,
+				byeId ? { bye_season_player_id: byeId } : {}
+			),
+		onSuccess: () => {
+			setByeCandidates( null );
+			invalidateRound();
+		},
+		onError: ( error ) => {
+			if ( isByeRequired( error ) ) {
+				setByeCandidates( error.body.candidates );
+			}
+		},
+	} );
+
+	// Every board and the pairing bye go; other byes are absences and stay.
+	const clearPairings = useMutation( {
+		mutationFn: () => api.del( `rounds/${ currentRoundId }/games` ),
+		onSuccess: () => {
+			setConfirmClear( false );
+			invalidateRound();
+		},
 	} );
 
 	// Round dates are the only thing here that isn't competition data, so this
@@ -367,7 +394,7 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 			? 'Pairing bye'
 			: ( byeTypes.find( ( b ) => b.key === key )?.label ?? key );
 
-	// Players holding the automatic pairing bye (present but with no opponent).
+	// Players holding the pairing bye (present but with no opponent).
 	const pairingByes = ( roundData?.attendance ?? [] )
 		.filter( ( a ) => a.bye_type === 'pairing_bye' )
 		.map( ( a ) =>
@@ -387,6 +414,9 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 			! pairedIds.has( p.season_player_id ) &&
 			! byeOf[ p.season_player_id ]
 	);
+	// What Generate pairs around the boards already made: the unpaired plus
+	// the pairing-bye holder, whose bye it settles again.
+	const toGenerate = unpaired.length + pairingByes.length;
 
 	const dropToSlot = ( slot ) => {
 		const d = drag.current;
@@ -603,13 +633,13 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 							disabled={
 								generatePairings.isPending ||
 								! editable ||
-								games.length > 0 ||
+								toGenerate < 2 ||
 								! season.generates_pairings ||
 								blockingRound !== null
 							}
 							title={ generateBlocker( {
 								season,
-								games,
+								toGenerate,
 								blockingRound,
 							} ) }
 							className="rounded border border-rule px-3 py-1.5 text-sm text-ink-3 hover:bg-surface hover:text-ink disabled:opacity-40"
@@ -699,11 +729,40 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 							{ errorMessage( setRoundDate.error ) }
 						</span>
 					) }
+					{ editable &&
+						season.cadence !== 'full' &&
+						( games.length > 0 || pairingByes.length > 0 ) && (
+							<button
+								type="button"
+								onClick={ () => setConfirmClear( true ) }
+								className="ml-auto rounded border border-rule px-3 py-1.5 text-sm text-ink-3 hover:bg-surface hover:text-ink"
+							>
+								Clear pairings
+							</button>
+						) }
 				</div>
 			) }
 
-			{ generatePairings.isError && (
+			{ generatePairings.isError && ! byeCandidates && (
 				<Notice>{ errorMessage( generatePairings.error ) }</Notice>
+			) }
+
+			{ byeCandidates && (
+				<ManualByeDialog
+					candidates={ byeCandidates }
+					busy={ generatePairings.isPending }
+					error={
+						generatePairings.isError &&
+						! isByeRequired( generatePairings.error )
+							? generatePairings.error
+							: null
+					}
+					onChoose={ ( id ) => generatePairings.mutate( id ) }
+					onClose={ () => {
+						setByeCandidates( null );
+						generatePairings.reset();
+					} }
+				/>
 			) }
 
 			{ ! season.generates_pairings && season.cadence !== 'manual' && (
@@ -916,8 +975,9 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 							Drag a player into a bye to sit them out this round
 							— from the list, or off their board if they didn’t
 							turn up, which frees their opponent to be re-paired.
-							Drag them back to the list to clear it. The odd
-							player out is given the pairing bye automatically.
+							Drag them back to the list to clear it. Generate
+							gives the odd player out the pairing bye, the way
+							the Settings tab says to choose it.
 						</p>
 						<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 							{ byeTypes.map( ( b ) => (
@@ -1058,6 +1118,31 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 					{ generateSchedule.isError && (
 						<span className="mt-2 block text-loss">
 							{ errorMessage( generateSchedule.error ) }
+						</span>
+					) }
+				</ConfirmModal>
+			) }
+
+			{ confirmClear && (
+				<ConfirmModal
+					title="Clear pairings"
+					confirmLabel={
+						clearPairings.isPending ? 'Clearing…' : 'Clear pairings'
+					}
+					danger
+					busy={ clearPairings.isPending }
+					onCancel={ () => {
+						setConfirmClear( false );
+						clearPairings.reset();
+					} }
+					onConfirm={ () => clearPairings.mutate() }
+				>
+					This removes all { games.length } boards of this round,
+					results included, and the pairing bye. Club duty and other
+					byes stay.
+					{ clearPairings.isError && (
+						<span className="mt-2 block text-loss">
+							{ errorMessage( clearPairings.error ) }
 						</span>
 					) }
 				</ConfirmModal>

@@ -246,7 +246,7 @@ class Container
             ->addArgument(new Reference('pairing_engine_resolver'))
             ->addArgument(new Reference('settings_resolver'))
             ->addArgument(new Reference('season_lifecycle_service'))
-            ->addArgument(new Reference('player_repository'));
+            ->addArgument(new Reference('player_display_service'));
 
         // ── Controllers (public — fetched by RestApi) ─────────────────────────
         $container->register('auth_controller', Controller\AuthController::class)
