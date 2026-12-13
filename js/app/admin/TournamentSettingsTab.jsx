@@ -231,20 +231,40 @@ function ByeTypeList( { field, rows, onChange, disabled } ) {
 							}
 							aria-label="Bye label"
 						/>
-						<input
-							type="number"
-							min={ field.min }
-							step="0.1"
-							className={ inputCls + ' num w-20' }
-							value={ row.points ?? 0 }
-							disabled={ disabled }
-							onChange={ ( e ) =>
-								patch( i, {
-									points: toNumber( e.target.value ),
-								} )
-							}
-							aria-label="Bye points"
-						/>
+						{ field.choices ? (
+							<select
+								className={ inputCls + ' num w-20 pr-6' }
+								value={ String( row.points ?? 0 ) }
+								disabled={ disabled }
+								onChange={ ( e ) =>
+									patch( i, {
+										points: Number( e.target.value ),
+									} )
+								}
+								aria-label="Bye points"
+							>
+								{ field.choices.map( ( c ) => (
+									<option key={ c } value={ String( c ) }>
+										{ c }
+									</option>
+								) ) }
+							</select>
+						) : (
+							<input
+								type="number"
+								min={ field.min }
+								step="0.1"
+								className={ inputCls + ' num w-20' }
+								value={ row.points ?? 0 }
+								disabled={ disabled }
+								onChange={ ( e ) =>
+									patch( i, {
+										points: toNumber( e.target.value ),
+									} )
+								}
+								aria-label="Bye points"
+							/>
+						) }
 						<button
 							type="button"
 							className={ ghostBtn + ' px-1 py-0' }

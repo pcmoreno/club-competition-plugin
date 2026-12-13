@@ -23,9 +23,26 @@ final class ByeTypes implements SettingInterface
 {
     public const KEY = 'byeTypes';
 
-    /** @param list<array<string,mixed>> $defaults each {key,label,points,reserved?} */
-    public function __construct(private readonly array $defaults)
+    /**
+     * @param list<array<string,mixed>> $defaults each {key,label,points,reserved?}
+     * @param list<float>|null          $choices  the only values points may take, or null for any non-negative number
+     */
+    public function __construct(private readonly array $defaults, private readonly ?array $choices = null)
     {
+    }
+
+    // The choice closest to $value; the lower one on a tie.
+    /** @param non-empty-list<float> $choices */
+    public static function nearest(float $value, array $choices): float
+    {
+        $best = $choices[0];
+        foreach ($choices as $choice) {
+            if (abs($choice - $value) < abs($best - $value)) {
+                $best = $choice;
+            }
+        }
+
+        return $best;
     }
 
     public function key(): string
@@ -41,6 +58,7 @@ final class ByeTypes implements SettingInterface
             'type'         => FieldType::KeyedNumberList->value,
             'reservedKeys' => $this->reservedKeys(),
             'min'          => 0,
+            'choices'      => $this->choices,
             'default'      => $this->defaults,
         ];
     }
@@ -62,8 +80,9 @@ final class ByeTypes implements SettingInterface
         }
 
         $reserved = $this->reservedKeys();
+        $choices  = $this->choices;
         $rows     = array_values(array_map(
-            static function (mixed $bye) use ($reserved): mixed {
+            static function (mixed $bye) use ($reserved, $choices): mixed {
                 if (!is_array($bye)) {
                     return $bye;
                 }
@@ -72,6 +91,9 @@ final class ByeTypes implements SettingInterface
                 }
                 if (isset($bye['points']) && is_numeric($bye['points'])) {
                     $bye['points'] = max(0, $bye['points'] + 0);
+                    if ($choices !== null && $choices !== []) {
+                        $bye['points'] = self::nearest((float)$bye['points'], $choices);
+                    }
                 }
                 unset($bye['reserved']);
                 if (in_array($bye['key'] ?? null, $reserved, true)) {

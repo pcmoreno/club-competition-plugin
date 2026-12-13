@@ -40,14 +40,14 @@ enum StandingsColumn: string
             self::Draws               => 'Draws',
             self::Losses              => 'Losses',
             self::Byes                => 'Byes',
-            self::Points              => 'Score',
+            self::Points              => 'Points',
             self::SonnebornBerger     => 'Sonneborn-Berger',
             self::Buchholz            => 'Buchholz',
             self::PerformanceRating   => 'TPR',
             self::ColorBalance        => 'Color balance',
             self::ColorStreak         => 'Color streak',
-            self::KeizerScore         => 'Value',
-            self::KeizerScorePrevious => 'Previous value',
+            self::KeizerScore         => 'Keizer score',
+            self::KeizerScorePrevious => 'Previous Keizer score',
             self::RankDelta           => 'Movement',
         };
     }

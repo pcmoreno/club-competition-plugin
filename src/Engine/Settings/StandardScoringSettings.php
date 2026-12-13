@@ -16,6 +16,8 @@ use SCS\Entity\Enum\StandingsMetric;
 final class StandardScoringSettings implements TournamentScoringSettings
 {
     use SharedScoringSettings;
+    // A bye's value is points here, and only whole and half points make sense.
+    public const BYE_POINT_CHOICES = [0.0, 0.5, 1.0];
 
     // pairing_bye and personal are reserved: the app writes them itself, so they can't be deleted.
     // A full point here, where a ladder system prices it at two thirds.
@@ -43,6 +45,12 @@ final class StandardScoringSettings implements TournamentScoringSettings
     ) {
     }
 
+    // A bye's value is points here, so it adds to the total as it stands.
+    public function byeTotalPoints(string $key): float
+    {
+        return $this->byePoints($key);
+    }
+
     public function rankBy(): StandingsMetric
     {
         return $this->rankByMetric;
@@ -65,7 +73,7 @@ final class StandardScoringSettings implements TournamentScoringSettings
     {
         return [
             (new GameOutcomes(self::DEFAULT_GAME_OUTCOMES))->field(),
-            (new ByeTypes(self::DEFAULT_BYE_TYPES))->field(),
+            (new ByeTypes(self::DEFAULT_BYE_TYPES, self::BYE_POINT_CHOICES))->field(),
             [
                 'group'   => ScoringSettingsGroup::RankBy->value,
                 'type'    => FieldType::Select->value,
@@ -93,7 +101,7 @@ final class StandardScoringSettings implements TournamentScoringSettings
 
         return new self(
             gameOutcomes:   (new GameOutcomes(self::DEFAULT_GAME_OUTCOMES))->normalise($values[GameOutcomes::KEY] ?? null),
-            byeTypes:       (new ByeTypes(self::DEFAULT_BYE_TYPES))->normalise($values[ByeTypes::KEY] ?? null),
+            byeTypes:       (new ByeTypes(self::DEFAULT_BYE_TYPES, self::BYE_POINT_CHOICES))->normalise($values[ByeTypes::KEY] ?? null),
             rankByMetric:   $rankBy,
             tiebreakers:    (new Tiebreakers())->normalise($values[Tiebreakers::KEY] ?? null),
             tiebreakConfig: (new TiebreakConfig())->normalise($values[TiebreakConfig::KEY] ?? null),

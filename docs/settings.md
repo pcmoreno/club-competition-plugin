@@ -169,6 +169,11 @@ fractions of the player's own value.
 - **Add own value to the score** (on) — each score starts from the player's own
   value. Off, a score is only what was taken off opponents, and a loss scores
   exactly zero.
+- **Points for a pairing bye** (*A full point*) — none, half a point or a full
+  point: what a pairing bye adds to the points column, which counts game results
+  alongside the Keizer score. It doesn't change the Keizer score itself. No other
+  bye type adds points under Keizer: their values are fractions of the player's
+  own value, not points.
 
 **Player valuation**
 
@@ -261,8 +266,8 @@ The schedule can be regenerated only while every round is still a draft.
 Used by Manual and Round-robin. Points are simply added up.
 
 - **Game outcomes** — Win 1, Draw 0.5, Loss 0.
-- **Bye types** — see below. Defaults: pairing bye 1, club duty 0.5, personal 0,
-  absent without notice 0.
+- **Bye types** — see below. Here a bye's value is points, so it is 0, 0.5 or 1.
+  Defaults: pairing bye 1, club duty 0.5, personal 0, absent without notice 0.
 - **Rank by** (*Points*) — what the standings are sorted on: points, TPR,
   Sonneborn-Berger, Buchholz or wins.
 - **Tiebreakers** — see below.
@@ -304,8 +309,21 @@ Default: Sonneborn-Berger, then wins, then direct encounter.
 
 ### Standings display
 
-**Columns** — which columns the public standings show, in order. Default:
-position, name, games, wins, draws, losses, score, TPR, rating. Available:
-position, name, category, rating, start rating, games, wins, draws, losses,
-byes, score, Sonneborn-Berger, Buchholz, TPR, colour balance, colour streak,
-value, previous value, movement.
+**Columns** — which columns the public Standings page shows, in order.
+Available: position, name, category, rating (current KNSB rating), start rating
+(the rating the player enrolled with), games, wins, draws, losses, byes, points,
+Sonneborn-Berger, Buchholz, TPR, colour balance, colour streak, Keizer score,
+previous Keizer score, movement.
+
+A tournament that never chose a list shows the default for its system:
+
+- **Keizer** — position, name, category, games, Keizer score, points, wins,
+  draws, losses, byes, colour balance, TPR.
+- **Standard** — the same without the Keizer score.
+
+Category, byes and both Keizer score columns hide themselves when no player has
+a value, so an undivided field shows no category column. The enrolment rating
+is shown beside the name unless a rating column is in the list.
+
+The standings block on the admin Pairings tab always shows the default for the
+system, whatever this list says.

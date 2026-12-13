@@ -389,6 +389,12 @@ class, not the frontend. Scoring freezes after the first completed round;
 display never locks; pairing settings are wiped when the pairing system changes
 (they're system-specific).
 
+**Standings columns** (`display_settings.columns`) drive the public Standings
+page: `StandingsViewService` builds a row carrying every `StandingsColumn` and
+sends the list, and `StandingsTable` renders it in order. A tournament with no
+stored list gets `StandingsDisplaySettings::defaultsFor` its scoring system;
+the admin Pairings tab always uses that default.
+
 **Bye types are the tournament's own.** `byeTypes` in the scoring settings is
 the list of reasons a player can sit out a round — Sevilla's absence reasons —
 each `{key, label, points}`, and `attendance.bye_type` stores the key as text.

@@ -22,6 +22,9 @@ interface TournamentScoringSettings extends SettingsInterface
 
     public function byePoints(string $key): float;
 
+    // What a bye adds to the points total, as opposed to the score.
+    public function byeTotalPoints(string $key): float;
+
     /**
      * Every bye key this tournament is configured with: the ones attendance may hold.
      *

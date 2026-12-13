@@ -992,6 +992,7 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 					<StandingsTable
 						key={ season.id }
 						rows={ standingsRows }
+						columns={ standingsData.default_columns }
 						total={ standingsRows.length }
 						seasonId={ season.id }
 						linkPlayers={ false }
