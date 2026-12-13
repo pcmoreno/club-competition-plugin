@@ -137,7 +137,7 @@ final class SettingsValidator
      * @param array<string,mixed> $input
      * @return array<string,mixed>
      */
-    public function validateDisplay(array $input): array
+    public function validateDisplay(PairingSystem $system, array $input): array
     {
         $errors = [];
         foreach ($input['columns'] ?? [] as $i => $column) {
@@ -150,7 +150,7 @@ final class SettingsValidator
             throw new ValidationException($errors);
         }
 
-        return StandingsDisplaySettings::fromArray($input)->getSettings();
+        return StandingsDisplaySettings::forSystem($input, $system->scoringSystem())->getSettings();
     }
 
     /**

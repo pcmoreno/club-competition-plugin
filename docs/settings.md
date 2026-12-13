@@ -304,8 +304,21 @@ Default: Sonneborn-Berger, then wins, then direct encounter.
 
 ### Standings display
 
-**Columns** — which columns the public standings show, in order. Default:
-position, name, games, wins, draws, losses, score, TPR, rating. Available:
-position, name, category, rating, start rating, games, wins, draws, losses,
-byes, score, Sonneborn-Berger, Buchholz, TPR, colour balance, colour streak,
-value, previous value, movement.
+**Columns** — which columns the public Standings page shows, in order.
+Available: position, name, category, rating (current KNSB rating), start rating
+(the rating the player enrolled with), games, wins, draws, losses, byes, points,
+Sonneborn-Berger, Buchholz, TPR, colour balance, colour streak, Keizer score,
+previous Keizer score, movement.
+
+A tournament that never chose a list shows the default for its system:
+
+- **Keizer** — position, name, category, games, Keizer score, points, wins,
+  draws, losses, byes, colour balance, TPR.
+- **Standard** — the same without the Keizer score.
+
+Category, byes and both Keizer score columns hide themselves when no player has
+a value, so an undivided field shows no category column. The enrolment rating
+is shown beside the name unless a rating column is in the list.
+
+The standings block on the admin Pairings tab always shows the default for the
+system, whatever this list says.

@@ -42,6 +42,7 @@ use SCS\Services\SeasonContactService;
 use SCS\Services\SeasonLifecycleService;
 use SCS\Services\SerializerService;
 use SCS\Services\SettingsValidator;
+use SCS\Services\StandingsViewService;
 use SCS\Services\TransactionManager;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
@@ -67,6 +68,7 @@ class SeasonController extends RestController
         private readonly AuthContextService $authContext,
         private readonly TransactionManager $transactions,
         private readonly SeasonLifecycleService $lifecycle,
+        private readonly StandingsViewService $standingsView,
     ) {
         parent::__construct($validator);
     }
@@ -148,71 +150,13 @@ class SeasonController extends RestController
 
             // Standings as of a specific round (?round=ID) — used by the round
             // history "standings after round N" panel — or, by default, the
-            // latest completed round's snapshot. Each row is enriched with the
-            // player's display info.
+            // latest completed round's snapshot.
             $roundParam = $request->get_param('round');
-            $snapshots  = $roundParam !== null
-                ? $this->standingsSnapshotRepository->findByRoundForSeason((int)$roundParam, $season->id)
-                : $this->standingsSnapshotRepository->findLatestForSeason($season->id);
-            $display = $this->playerDisplay->mapForSeason($season->id);
 
-            // Movers: each player's rank change vs the previous snapshot-bearing
-            // round. rank_delta > 0 means moved up (rank number got smaller);
-            // null means no prior snapshot (first round, or a new entrant).
-            $previousRank = [];
-            if ($snapshots !== []) {
-                $previousRoundId = $this->standingsSnapshotRepository
-                    ->findPreviousRoundId($season->id, $snapshots[0]->round_id);
-                if ($previousRoundId !== null) {
-                    foreach ($this->standingsSnapshotRepository->findByRound($previousRoundId) as $p) {
-                        $previousRank[$p->season_player_id] = $p->rank;
-                    }
-                }
-            }
-
-            // The metric the season ranks by (StandingsMetric value, e.g. 'points'
-            // or 'sonneborn_berger'); each row exposes its value as rank_score so
-            // callers don't need to know which column to read.
-            $rankByKey = $this->settingsResolver->scoring($season)->getSettings()['rankBy'] ?? null;
-
-            $standings = array_map(function ($s) use ($display, $previousRank, $rankByKey) {
-                $d = $display[$s->season_player_id] ?? null;
-
-                $rankScore = $s->keizer_score !== null
-                    ? (float)$s->keizer_score
-                    : ($rankByKey !== null && isset($s->scores[$rankByKey])
-                        ? (float)$s->scores[$rankByKey]
-                        : $s->classical_points);
-
-                return [
-                    'rank'             => $s->rank,
-                    'season_player_id' => $s->season_player_id,
-                    'player_id'        => $d['player_id'] ?? null,
-                    'name'             => $d['name'] ?? null,
-                    'category'         => $d['category'] ?? null,
-                    'elo'              => $d['elo'] ?? null,
-                    'keizer_score'     => $s->keizer_score,
-                    'classical_points' => $s->classical_points,
-                    'rank_score'       => $rankScore,
-                    'wins'             => $s->wins,
-                    'draws'            => $s->draws,
-                    'losses'           => $s->losses,
-                    'games'            => $s->games,
-                    'byes'             => $s->byes,
-                    'color_balance'    => $s->color_balance,
-                    'tpr'              => $s->tpr,
-                    'rank_delta'       => isset($previousRank[$s->season_player_id])
-                        ? $previousRank[$s->season_player_id] - $s->rank
-                        : null,
-                ];
-            }, $snapshots);
-
-            return $this->ok([
-                'season'           => $this->serializer->serialize($season),
-                'completed_rounds' => $this->roundRepository->countCompletedBySeason($season->id),
-                'rank_by'          => $rankByKey,
-                'standings'        => $standings,
-            ]);
+            return $this->ok(
+                ['season' => $this->serializer->serialize($season)]
+                + $this->standingsView->forSeason($season, $roundParam !== null ? (int)$roundParam : null)
+            );
         });
     }
 
@@ -590,7 +534,7 @@ class SeasonController extends RestController
         }
 
         if ($input->display_settings !== null) {
-            $data['display_settings'] = json_encode($this->settingsValidator->validateDisplay($input->display_settings));
+            $data['display_settings'] = json_encode($this->settingsValidator->validateDisplay($newSystem, $input->display_settings));
         }
 
         return $systemChanged ? $newSystem : null;

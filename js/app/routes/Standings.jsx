@@ -78,6 +78,7 @@ export function Standings( { seasonId } ) {
 			<StandingsTable
 				key={ seasonId }
 				rows={ rows }
+				columns={ data.columns }
 				total={ total }
 				seasonId={ seasonId }
 				playerId={ playerId }

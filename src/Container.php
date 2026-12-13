@@ -108,6 +108,14 @@ class Container
             ->addArgument(new Reference('season_player_repository'))
             ->addArgument(new Reference('player_repository'));
 
+        $container->register('standings_view_service', Services\StandingsViewService::class)
+            ->addArgument(new Reference('standings_snapshot_repository'))
+            ->addArgument(new Reference('round_repository'))
+            ->addArgument(new Reference('game_repository'))
+            ->addArgument(new Reference('player_repository'))
+            ->addArgument(new Reference('player_display_service'))
+            ->addArgument(new Reference('settings_resolver'));
+
         $container->register('player_tournament_service', Services\PlayerTournamentService::class)
             ->addArgument(new Reference('season_repository'))
             ->addArgument(new Reference('season_player_repository'))
@@ -293,7 +301,8 @@ class Container
             ->addArgument(new Reference('admin_repository'))
             ->addArgument(new Reference('auth_context_service'))
             ->addArgument(new Reference('transaction_manager'))
-            ->addArgument(new Reference('season_lifecycle_service'));
+            ->addArgument(new Reference('season_lifecycle_service'))
+            ->addArgument(new Reference('standings_view_service'));
 
         $container->register('admin_controller', Controller\AdminController::class)
             ->setPublic(true)

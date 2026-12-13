@@ -66,7 +66,7 @@ final class SettingsResolver
     // Display is universal — every season has it.
     public function display(Season $season): TournamentStandingsDisplaySettings
     {
-        return StandingsDisplaySettings::fromArray($season->display_settings ?? []);
+        return StandingsDisplaySettings::forSystem($season->display_settings ?? [], $season->pairing_system->scoringSystem());
     }
 
     /**
