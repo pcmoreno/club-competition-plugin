@@ -18,6 +18,7 @@ import {
 	nextRoundStatus,
 	generateLabel,
 	errorMessage,
+	secondaryBtn,
 } from './tournamentShared';
 import { keys } from '../api/keys';
 
@@ -604,7 +605,7 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 							type="button"
 							onClick={ () => createRound.mutate() }
 							disabled={ createRound.isPending }
-							className="ml-1 rounded border border-rule px-3 py-1.5 text-sm text-ink-3 hover:bg-surface hover:text-ink disabled:opacity-40"
+							className={ `ml-1 ${ secondaryBtn }` }
 						>
 							{ createRound.isPending
 								? 'Adding…'
@@ -619,7 +620,7 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 							type="button"
 							onClick={ () => setConfirmGenerate( true ) }
 							disabled={ generateSchedule.isPending }
-							className="rounded border border-rule px-3 py-1.5 text-sm text-ink-3 hover:bg-surface hover:text-ink disabled:opacity-40"
+							className={ secondaryBtn }
 						>
 							{ generateSchedule.isPending
 								? 'Generating…'
@@ -642,7 +643,7 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 								toGenerate,
 								blockingRound,
 							} ) }
-							className="rounded border border-rule px-3 py-1.5 text-sm text-ink-3 hover:bg-surface hover:text-ink disabled:opacity-40"
+							className={ secondaryBtn }
 						>
 							{ generatePairings.isPending
 								? 'Pairing…'
@@ -670,7 +671,7 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 							type="button"
 							onClick={ () => setConfirmReopen( true ) }
 							disabled={ setStatus.isPending }
-							className="rounded border border-rule px-3 py-1.5 text-sm text-ink-3 hover:text-ink disabled:opacity-60"
+							className={ secondaryBtn }
 						>
 							Reopen
 						</button>
@@ -735,7 +736,7 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 							<button
 								type="button"
 								onClick={ () => setConfirmClear( true ) }
-								className="ml-auto rounded border border-rule px-3 py-1.5 text-sm text-ink-3 hover:bg-surface hover:text-ink"
+								className={ `ml-auto ${ secondaryBtn }` }
 							>
 								Clear pairings
 							</button>

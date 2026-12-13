@@ -3,7 +3,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { ConfirmModal } from '../components/ui';
 import { TransferPanel } from '../components/TransferPanel';
-import { errorMessage } from './tournamentShared';
+import {
+	errorMessage,
+	secondaryBtn,
+	secondaryDangerBtn,
+} from './tournamentShared';
 import { keys } from '../api/keys';
 
 // Each side sorts by the rating it shows: the enrolment rating on the left, the
@@ -367,7 +371,7 @@ export function TournamentPlayersTab( { season, players, locked = false } ) {
 								type="button"
 								onClick={ () => setConfirm( 'remove' ) }
 								disabled={ busy }
-								className="whitespace-nowrap rounded border border-rule px-3 py-1.5 text-sm text-loss hover:bg-surface disabled:opacity-40"
+								className={ `whitespace-nowrap ${ secondaryDangerBtn }` }
 							>
 								Remove all
 							</button>
@@ -427,7 +431,7 @@ export function TournamentPlayersTab( { season, players, locked = false } ) {
 									type="button"
 									onClick={ () => setConfirm( 'add' ) }
 									disabled={ busy }
-									className="whitespace-nowrap rounded border border-rule px-3 py-1.5 text-sm text-ink-3 hover:bg-surface hover:text-ink disabled:opacity-40"
+									className={ `whitespace-nowrap ${ secondaryBtn }` }
 								>
 									Add all
 								</button>
