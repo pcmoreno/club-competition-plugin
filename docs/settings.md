@@ -169,6 +169,10 @@ fractions of the player's own value.
 - **Add own value to the score** (on) — each score starts from the player's own
   value. Off, a score is only what was taken off opponents, and a loss scores
   exactly zero.
+- **Points for a pairing bye** (1) — what a pairing bye adds to the points
+  column, which counts game results alongside the Keizer score. It doesn't
+  change the Keizer score itself. No other bye type adds points under Keizer:
+  their values are fractions of the player's own value, not points.
 
 **Player valuation**
 

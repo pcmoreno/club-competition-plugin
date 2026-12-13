@@ -43,6 +43,12 @@ final class StandardScoringSettings implements TournamentScoringSettings
     ) {
     }
 
+    // A bye's value is points here, so it adds to the total as it stands.
+    public function byeTotalPoints(string $key): float
+    {
+        return $this->byePoints($key);
+    }
+
     public function rankBy(): StandingsMetric
     {
         return $this->rankByMetric;

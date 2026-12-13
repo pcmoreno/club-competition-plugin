@@ -12,6 +12,7 @@ use SCS\Engine\Settings\Setting\BottomValue;
 use SCS\Engine\Settings\Setting\ByeTypes;
 use SCS\Engine\Settings\Setting\GameOutcomes;
 use SCS\Engine\Settings\Setting\InitialOrder;
+use SCS\Engine\Settings\Setting\PairingByePoints;
 use SCS\Engine\Settings\Setting\Revaluation;
 use SCS\Engine\Settings\Setting\ScoreDecimals;
 use SCS\Engine\Settings\Setting\TiebreakConfig;
@@ -23,6 +24,7 @@ use SCS\Engine\Settings\Setting\ValueMultiplier;
 use SCS\Engine\Settings\Setting\ValueStep;
 use SCS\Engine\Settings\Setting\ValueStepEvery;
 use SCS\Entity\Enum\AssignValuesOn;
+use SCS\Entity\Enum\ByeType;
 use SCS\Entity\Enum\InitialValueOrder;
 use SCS\Entity\Enum\RevaluationMode;
 use SCS\Entity\Enum\ScoringSettingsGroup;
@@ -86,7 +88,14 @@ final class KeizerScoringSettings implements TournamentScoringSettings
         private readonly int $aalsmeerOffset = 0,
         private readonly array $tiebreakers = Tiebreakers::DEFAULT,
         private readonly array $tiebreakConfig = TiebreakConfig::DEFAULT,
+        private readonly float $pairingByePoints = PairingByePoints::DEFAULT,
     ) {
+    }
+
+    // Bye values are fractions of own value here, so only the pairing bye adds to the points total, at its own setting.
+    public function byeTotalPoints(string $key): float
+    {
+        return $key === ByeType::PairingBye->value ? $this->pairingByePoints : 0.0;
     }
 
     public function valuation(): ValuationMethod
@@ -189,6 +198,7 @@ final class KeizerScoringSettings implements TournamentScoringSettings
             AssignValues::KEY    => $this->assignValuesOn->value,
             Revaluation::KEY     => $this->revaluation->value,
             AddInitialValue::KEY => $this->addInitialValue,
+            PairingByePoints::KEY => $this->pairingByePoints,
             ValueDecimals::KEY   => $this->valueDecimals,
             ScoreDecimals::KEY   => $this->scoreDecimals,
             AalsmeerRounds::KEY  => $this->aalsmeerRounds,
@@ -206,6 +216,7 @@ final class KeizerScoringSettings implements TournamentScoringSettings
             (new ByeTypes(self::DEFAULT_BYE_TYPES))->field(),
             self::group(ScoringSettingsGroup::Calculation, [
                 (new AddInitialValue())->field(),
+                (new PairingByePoints())->field(),
             ]),
             // Selects first, then the numbers they govern — which of the
             // numbers apply depends on the valuation method, and each says so
@@ -262,6 +273,7 @@ final class KeizerScoringSettings implements TournamentScoringSettings
             bottomValue:     (new BottomValue())->normalise($values[BottomValue::KEY] ?? null),
             initialOrder:    (new InitialOrder())->normalise($values[InitialOrder::KEY] ?? null),
             addInitialValue: (new AddInitialValue())->normalise($values[AddInitialValue::KEY] ?? null),
+            pairingByePoints: (new PairingByePoints())->normalise($values[PairingByePoints::KEY] ?? null),
             // array_key_exists, not ??: null is a real value here ("don't round"),
             // so an absent key has to fall back to the default rather than read
             // as a deliberate choice not to round.

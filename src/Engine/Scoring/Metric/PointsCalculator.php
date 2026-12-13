@@ -8,7 +8,7 @@ use SCS\Engine\Scoring\ScoringContext;
 use SCS\Engine\Settings\TournamentScoringSettings;
 use SCS\Entity\Enum\StandingsMetric;
 
-// Sum of game-outcome points (win/draw/loss) plus bye points, per the settings.
+// Sum of game-outcome points (win/draw/loss) plus what each bye adds to the total, per the settings.
 final class PointsCalculator implements MetricCalculatorInterface
 {
     public function metric(): StandingsMetric
@@ -37,7 +37,7 @@ final class PointsCalculator implements MetricCalculatorInterface
             }
 
             foreach ($context->byesByPlayer[$id] ?? [] as $byeKey) {
-                $total += $settings->byePoints($byeKey);
+                $total += $settings->byeTotalPoints($byeKey);
             }
 
             $points[$id] = $total;
