@@ -271,8 +271,9 @@ Used by Manual and Round-robin. Points are simply added up.
 
 The reasons a player can sit out a round, each with a **key**, a **label** and
 the **points** it scores (Standard: points added; Keizer: a fraction of the
-player's own value). Each type gets a box on the Pairings tab to drag players
-into.
+player's own value). Each type except the pairing bye gets a box on the
+Pairings tab to drag players into; the pairing bye has its own seat under the
+boards.
 
 | Default key | Label | Recorded as |
 |---|---|---|
