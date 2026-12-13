@@ -233,9 +233,8 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 		},
 	} );
 
-	// Per-round systems pair the selected round from the standings. The backend
-	// refuses a round that already has games, so this can't quietly discard a
-	// board an admin has adjusted by hand.
+	// Per-round systems pair the selected round from the standings. Boards
+	// already made are kept, and the rest are paired around them.
 	// Under a manual bye an odd field comes back as `bye_required`, with the
 	// players to choose from; the choice is posted back with the same request.
 	const [ byeCandidates, setByeCandidates ] = useState( null );
@@ -395,7 +394,7 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 			? 'Pairing bye'
 			: ( byeTypes.find( ( b ) => b.key === key )?.label ?? key );
 
-	// Players holding the automatic pairing bye (present but with no opponent).
+	// Players holding the pairing bye (present but with no opponent).
 	const pairingByes = ( roundData?.attendance ?? [] )
 		.filter( ( a ) => a.bye_type === 'pairing_bye' )
 		.map( ( a ) =>
@@ -417,10 +416,7 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 	);
 	// What Generate pairs around the boards already made: the unpaired plus
 	// the pairing-bye holder, whose bye it settles again.
-	const toGenerate =
-		unpaired.length +
-		pairingByes.filter( ( p ) => ! pairedIds.has( p.season_player_id ) )
-			.length;
+	const toGenerate = unpaired.length + pairingByes.length;
 
 	const dropToSlot = ( slot ) => {
 		const d = drag.current;
@@ -633,7 +629,7 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 					{ genLabel && season.cadence !== 'full' && (
 						<button
 							type="button"
-							onClick={ () => generatePairings.mutate( null ) }
+							onClick={ () => generatePairings.mutate() }
 							disabled={
 								generatePairings.isPending ||
 								! editable ||
@@ -747,11 +743,9 @@ export function TournamentPairingsTab( { season, players, locked = false } ) {
 				</div>
 			) }
 
-			{ generatePairings.isError &&
-				! byeCandidates &&
-				! isByeRequired( generatePairings.error ) && (
-					<Notice>{ errorMessage( generatePairings.error ) }</Notice>
-				) }
+			{ generatePairings.isError && ! byeCandidates && (
+				<Notice>{ errorMessage( generatePairings.error ) }</Notice>
+			) }
 
 			{ byeCandidates && (
 				<ManualByeDialog

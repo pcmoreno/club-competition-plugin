@@ -5,22 +5,17 @@ declare(strict_types=1);
 namespace SCS\Services;
 
 use SCS\Engine\Pairing\FullSchedulePairing;
-use SCS\Engine\Pairing\PairingResult;
 use SCS\Engine\Pairing\PerRoundPairing;
 use SCS\Engine\PairingEngineResolver;
 use SCS\Engine\ScoringStrategyResolver;
-use SCS\Engine\Settings\KeizerPairingSettings;
 use SCS\Engine\SettingsResolver;
 use SCS\Entity\Enum\AttendanceStatus;
 use SCS\Entity\Enum\ByeType;
 use SCS\Entity\Enum\GameResult;
-use SCS\Entity\Enum\PairingByeChoice;
 use SCS\Entity\Enum\RoundStatus;
 use SCS\Entity\Game;
 use SCS\Entity\Round;
 use SCS\Entity\Season;
-use SCS\Entity\SeasonPlayer;
-use SCS\Entity\StandingsSnapshot;
 use SCS\Exception\ByeRequiredException;
 use SCS\Exception\ConflictException;
 use SCS\Exception\NotFoundException;
@@ -28,7 +23,6 @@ use SCS\Exception\UnpairablePlayersException;
 use SCS\Exception\ValidationException;
 use SCS\Repository\AttendanceRepository;
 use SCS\Repository\GameRepository;
-use SCS\Repository\PlayerRepository;
 use SCS\Repository\RoundRepository;
 use SCS\Repository\SeasonPlayerRepository;
 use SCS\Repository\SeasonRepository;
@@ -49,7 +43,7 @@ final class RoundService
         private readonly PairingEngineResolver $pairingEngines,
         private readonly SettingsResolver $settings,
         private readonly SeasonLifecycleService $lifecycle,
-        private readonly PlayerRepository $players,
+        private readonly PlayerDisplayService $playerDisplay,
     ) {
     }
 
@@ -220,15 +214,9 @@ final class RoundService
         }
 
         $present  = $this->presentPlayers($round);
-        $unpaired = array_values(array_filter($present, static fn ($p) => !isset($onBoards[$p->id])));
+        $unpaired = array_filter($present, static fn ($p) => !isset($onBoards[$p->id]));
         if (count($unpaired) < 2) {
             throw new ConflictException('Fewer than two present players are left off the boards, so there is nothing to generate.');
-        }
-
-        $standings = array_values($this->snapshots->findLatestForSeason($season->id));
-        $manualBye = $this->manualBye($season, $unpaired, $standings, $byePlayerId);
-        if ($manualBye !== null) {
-            $present = array_values(array_filter($present, static fn ($p) => $p->id !== $manualBye));
         }
 
         try {
@@ -236,27 +224,20 @@ final class RoundService
                 $season,
                 $present,
                 $this->gamesBefore($season->id, $round),
-                $standings,
+                array_values($this->snapshots->findLatestForSeason($season->id)),
                 $fixed,
+                $byePlayerId,
             );
         } catch (UnpairablePlayersException $e) {
             throw new ConflictException($this->nameTheUnpairable($e, $season->id));
-        }
-
-        if ($manualBye !== null) {
-            $result = new PairingResult(
-                $result->pairings,
-                [...$result->byes, ['season_player_id' => $manualBye, 'bye_type' => ByeType::PairingBye->value]],
-                $result->fixedBoards,
-            );
+        } catch (ByeRequiredException $e) {
+            throw new ByeRequiredException($this->describeByeCandidates($e, $season->id));
         }
 
         return $this->transactions->transactional(function () use ($round, $season, $result): array {
-            // The bye is an attendance row, not a board, so deleting the
-            // pairings to regenerate leaves it behind, and save() upserts one
-            // player rather than replacing the round's set. Scoring reads games
-            // and byes from separate tables, so a holder who ends up on a board
-            // this time is priced for both.
+            // The previous bye holder is paired again with the rest, so their
+            // row goes: save() upserts one player rather than replacing the
+            // round's set, and scoring would price a bye alongside a board.
             $this->attendance->deleteByRoundAndByeType($round->id, ByeType::PairingBye);
 
             foreach ($result->fixedBoards as $renumber) {
@@ -288,69 +269,6 @@ final class RoundService
 
             return $games;
         });
-    }
-
-    /**
-     * The organiser's pick for the pairing bye, or null when the engine chooses.
-     *
-     * @param  list<SeasonPlayer>       $present   the players still to be paired
-     * @param  list<StandingsSnapshot>  $standings
-     */
-    private function manualBye(Season $season, array $present, array $standings, ?int $byePlayerId): ?int
-    {
-        $settings = $this->settings->pairing($season);
-        $manual   = $settings instanceof KeizerPairingSettings
-            && $settings->byeChoice() === PairingByeChoice::Manual
-            && count($present) % 2 === 1;
-
-        if (!$manual) {
-            if ($byePlayerId !== null) {
-                throw new ConflictException('This round takes no hand-picked bye: the field is even or the bye is chosen automatically.');
-            }
-
-            return null;
-        }
-
-        foreach ($present as $player) {
-            if ($player->id === $byePlayerId) {
-                return $byePlayerId;
-            }
-        }
-
-        if ($byePlayerId !== null) {
-            throw new ConflictException(sprintf('Player %d is not present in this round.', $byePlayerId));
-        }
-
-        throw new ByeRequiredException($this->byeCandidates($present, $standings));
-    }
-
-    /**
-     * Everyone present, fewest pairing byes first, then lowest enrolment rating.
-     *
-     * @param  list<SeasonPlayer>      $present
-     * @param  list<StandingsSnapshot> $standings
-     * @return list<array{season_player_id:int,name:string,rating:int,byes:int}>
-     */
-    private function byeCandidates(array $present, array $standings): array
-    {
-        $byes = [];
-        foreach ($standings as $snapshot) {
-            $byes[$snapshot->season_player_id] = $snapshot->byes;
-        }
-
-        $candidates = [];
-        foreach ($present as $player) {
-            $candidates[] = [
-                'season_player_id' => $player->id,
-                'name'             => $this->players->findById($player->player_id)->name ?? ('#' . $player->id),
-                'rating'           => $player->elo_rating,
-                'byes'             => $byes[$player->id] ?? 0,
-            ];
-        }
-
-        usort($candidates, static fn (array $a, array $b) => [$a['byes'], $a['rating'], $a['name']] <=> [$b['byes'], $b['rating'], $b['name']]);
-
-        return $candidates;
     }
 
     /**
@@ -500,7 +418,7 @@ final class RoundService
         $this->requireEditableRound($round);
 
         $season = $this->seasons->findById($round->season_id);
-        if ($season !== null && $this->pairingEngines->resolve($season) instanceof FullSchedulePairing) {
+        if ($season !== null && $season->pairing_system->cadence() === 'full') {
             throw new ConflictException('A full schedule is changed by regenerating it, not by clearing a round.');
         }
 
@@ -725,18 +643,25 @@ final class RoundService
 
     // The engine knows enrolment ids and nothing else, so it says "#14"; here
     // the roster is in reach and the admin gets the name they recognise.
+    /**
+     * The engine's candidate ids, with the name and enrolment rating the dialog shows.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function describeByeCandidates(ByeRequiredException $e, int $seasonId): array
+    {
+        $players = $this->playerDisplay->mapForSeason($seasonId);
+
+        return array_map(static fn (array $c) => $c + [
+            'name'   => $players[$c['season_player_id']]['name'] ?? ('#' . $c['season_player_id']),
+            'rating' => $players[$c['season_player_id']]['elo'] ?? 0,
+        ], $e->candidates);
+    }
+
     private function nameTheUnpairable(UnpairablePlayersException $e, int $seasonId): string
     {
-        $enrolments = [];
-        foreach ($this->seasonPlayers->findBySeason($seasonId) as $sp) {
-            $enrolments[$sp->id] = $sp->player_id;
-        }
-
-        $names = [];
-        foreach ($e->seasonPlayerIds as $id) {
-            $player  = isset($enrolments[$id]) ? $this->players->findById($enrolments[$id]) : null;
-            $names[] = $player !== null ? $player->name : ('#' . $id);
-        }
+        $players = $this->playerDisplay->mapForSeason($seasonId);
+        $names   = array_map(static fn (int $id) => $players[$id]['name'] ?? ('#' . $id), $e->seasonPlayerIds);
 
         return sprintf(
             '%s could not be paired within the tournament\'s maximum rating difference. Widen it on the Settings tab, or pair the round by hand.',

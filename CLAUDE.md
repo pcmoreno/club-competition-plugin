@@ -157,12 +157,12 @@ pairing byes so far; `byeChoice` picks among them. Random is drawn afresh on
 every generate and skips the top `byeProtectedTop` of the pairing order
 (Sevilla's "Avoid pairing allocated bye for top", default 0) unless nobody else
 is left; Lowest ranked ignores it, as Sevilla's "bye weakest" does.
-Manual ("Chosen by the organiser", the club's setting) never reaches the
-engine: on an odd field `RoundService::pairRound` refuses with
-`ByeRequiredException` (409, `code: bye_required`, the present players sorted
-by fewest byes then enrolment rating), the admin picks in `ManualByeDialog`,
-and the request is re-sent with `bye_season_player_id`, which is taken out of
-the roster and recorded as the pairing bye. Any present player may be picked.
+Manual ("Chosen by the organiser", the club's setting) is the organiser's
+pick: with none, `chooseBye` throws `ByeRequiredException` carrying the players
+left to pair, fewest byes then enrolment rating; `RoundService` names them and
+the controller answers 409 `code: bye_required`. The admin picks in
+`ManualByeDialog` and the request is re-sent with `bye_season_player_id`, which
+`pairNextRound` takes as `$byeId`. Any player left to pair may be picked.
 
 **Generate pairs around hand-made boards**, as Sevilla does with fixed games.
 Boards already on the round are passed to `pairNextRound` as `$fixed` and kept

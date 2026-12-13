@@ -19,6 +19,8 @@ use SCS\Entity\Game;
 use SCS\Entity\Season;
 use SCS\Entity\SeasonPlayer;
 use SCS\Entity\StandingsSnapshot;
+use SCS\Exception\ByeRequiredException;
+use SCS\Exception\ConflictException;
 use SCS\Exception\UnpairablePlayersException;
 
 /**
@@ -51,7 +53,7 @@ final class KeizerPairing implements PerRoundPairing
      * @param list<Game>              $history   every game played so far
      * @param list<StandingsSnapshot> $standings the ranking to pair from
      */
-    public function pairNextRound(Season $season, array $roster, array $history, array $standings, array $fixed = []): PairingResult
+    public function pairNextRound(Season $season, array $roster, array $history, array $standings, array $fixed = [], ?int $byeId = null): PairingResult
     {
         $order = $this->pairingOrder($roster, $history, $standings);
 
@@ -70,7 +72,7 @@ final class KeizerPairing implements PerRoundPairing
 
         $byes = [];
         if (count($order) % 2 === 1) {
-            $bye   = $this->chooseBye($order, $standings);
+            $bye   = $this->chooseBye($order, $standings, $byeId);
             $order = array_values(array_filter($order, static fn (SeasonPlayer $p) => $p->id !== $bye->id));
             $byes[] = ['season_player_id' => $bye->id, 'bye_type' => ByeType::PairingBye->value];
         }
@@ -1115,14 +1117,19 @@ final class KeizerPairing implements PerRoundPairing
      * @param  non-empty-list<SeasonPlayer> $order only reached on an odd field, so never fewer than three
      * @param  list<StandingsSnapshot>      $standings
      */
-    private function chooseBye(array $order, array $standings): SeasonPlayer
+    private function chooseBye(array $order, array $standings, ?int $byeId): SeasonPlayer
     {
         $taken = [];
         foreach ($standings as $snapshot) {
             $taken[$snapshot->season_player_id] = $snapshot->byes;
         }
 
-        $count    = static fn (SeasonPlayer $p): int => $taken[$p->id] ?? 0;
+        $count = static fn (SeasonPlayer $p): int => $taken[$p->id] ?? 0;
+
+        if ($this->settings->byeChoice() === PairingByeChoice::Manual) {
+            return $this->manualBye($order, $count, $byeId);
+        }
+
         $fewest   = min(array_map($count, $order));
         $eligible = array_values(array_filter($order, static fn (SeasonPlayer $p) => $count($p) === $fewest));
 
@@ -1130,14 +1137,37 @@ final class KeizerPairing implements PerRoundPairing
             return $eligible[count($eligible) - 1];
         }
 
-        if ($this->settings->byeChoice() === PairingByeChoice::Manual) {
-            throw new \LogicException('A manual bye is taken out of the roster before pairing.');
-        }
-
         $protected = array_map(static fn (SeasonPlayer $p) => $p->id, array_slice($order, 0, $this->settings->byeProtectedTop()));
         $drawable  = array_values(array_filter($eligible, static fn (SeasonPlayer $p) => !in_array($p->id, $protected, true)));
         $pool      = $drawable !== [] ? $drawable : $eligible;
 
         return $pool[random_int(0, count($pool) - 1)];
+    }
+
+    /**
+     * The organiser's pick, from anyone left to pair; without one, the players to offer.
+     *
+     * @param  non-empty-list<SeasonPlayer>   $order
+     * @param  \Closure(SeasonPlayer): int   $count pairing byes taken so far
+     */
+    private function manualBye(array $order, \Closure $count, ?int $byeId): SeasonPlayer
+    {
+        if ($byeId === null) {
+            $offer = $order;
+            usort($offer, static fn (SeasonPlayer $a, SeasonPlayer $b) => [$count($a), $a->elo_rating, $a->id] <=> [$count($b), $b->elo_rating, $b->id]);
+
+            throw new ByeRequiredException(array_map(
+                static fn (SeasonPlayer $p) => ['season_player_id' => $p->id, 'byes' => $count($p)],
+                $offer,
+            ));
+        }
+
+        foreach ($order as $player) {
+            if ($player->id === $byeId) {
+                return $player;
+            }
+        }
+
+        throw new ConflictException(sprintf('Player %d is not left to pair in this round.', $byeId));
     }
 }

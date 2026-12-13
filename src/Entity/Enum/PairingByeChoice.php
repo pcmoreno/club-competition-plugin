@@ -19,7 +19,7 @@ namespace SCS\Entity\Enum;
  * `byeProtectedTop` (Sevilla's "Avoid pairing allocated bye for top").
  *
  * Manual is the club's: the organiser names the bye when Generate meets an odd
- * field, from everyone present (RoundService::manualBye), so the fewest-byes
+ * field, from everyone left to pair (KeizerPairing::manualBye), so the fewest-byes
  * rule does not bind it. The engine never sees that player.
  *
  * The unimplemented entries are not really alternative *choices*: three of them
