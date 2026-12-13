@@ -96,6 +96,12 @@ export const primaryBtn =
 export const ghostBtn =
 	'rounded px-4 py-2 text-sm font-medium text-ink-3 hover:text-ink disabled:opacity-60';
 
+// The bordered button for actions beside a heading or toolbar.
+const outlineBtn =
+	'rounded border border-rule px-3 py-1.5 text-sm hover:bg-surface disabled:opacity-40';
+export const secondaryBtn = `${ outlineBtn } text-ink-3 hover:text-ink`;
+export const secondaryDangerBtn = `${ outlineBtn } text-loss`;
+
 // Turns an ApiError into a display string, unfolding field-level validation
 // errors (keyed by path) into "field: message" when the backend sends them.
 export function errorMessage( err ) {
