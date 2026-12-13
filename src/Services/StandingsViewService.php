@@ -6,6 +6,8 @@ namespace SCS\Services;
 
 use SCS\Engine\Settings\StandingsDisplaySettings;
 use SCS\Engine\SettingsResolver;
+use SCS\Entity\Enum\StandingsColumn;
+use SCS\Entity\Enum\StandingsMetric;
 use SCS\Entity\Season;
 use SCS\Entity\StandingsSnapshot;
 use SCS\Repository\GameRepository;
@@ -61,29 +63,30 @@ final class StandingsViewService
                     ? (float)$s->scores[$rankByKey]
                     : $s->classical_points);
 
+            // Every column the display settings can pick is keyed by its StandingsColumn value.
             return [
-                'rank'                  => $s->rank,
-                'season_player_id'      => $s->season_player_id,
-                'player_id'             => $d['player_id'] ?? null,
-                'name'                  => $d['name'] ?? null,
-                'category'              => $d['category'] ?? null,
-                'elo'                   => $d['elo'] ?? null,
-                'rating'                => isset($d['player_id']) ? ($ratings[$d['player_id']] ?? null) : null,
-                'keizer_score'          => $s->keizer_score,
-                'keizer_score_previous' => $prev?->keizer_score,
-                'classical_points'      => $s->classical_points,
-                'rank_score'            => $rankScore,
-                'wins'                  => $s->wins,
-                'draws'                 => $s->draws,
-                'losses'                => $s->losses,
-                'games'                 => $s->games,
-                'byes'                  => $s->byes,
-                'color_balance'         => $s->color_balance,
-                'color_streak'          => $streaks[$s->season_player_id] ?? 0,
-                'tpr'                   => $s->tpr,
-                'sonneborn_berger'      => $s->scores['sonneborn_berger'] ?? null,
-                'buchholz'              => $s->scores['buchholz'] ?? null,
-                'rank_delta'            => $prev !== null ? $prev->rank - $s->rank : null,
+                'season_player_id'                          => $s->season_player_id,
+                'player_id'                                 => $d['player_id'] ?? null,
+                'rank_score'                                => $rankScore,
+                StandingsColumn::Position->value            => $s->rank,
+                StandingsColumn::Name->value                => $d['name'] ?? null,
+                StandingsColumn::Category->value            => $d['category'] ?? null,
+                StandingsColumn::Rating->value              => isset($d['player_id']) ? ($ratings[$d['player_id']] ?? null) : null,
+                StandingsColumn::StartRating->value         => $d['elo'] ?? null,
+                StandingsColumn::Games->value               => $s->games,
+                StandingsColumn::Wins->value                => $s->wins,
+                StandingsColumn::Draws->value               => $s->draws,
+                StandingsColumn::Losses->value              => $s->losses,
+                StandingsColumn::Byes->value                => $s->byes,
+                StandingsColumn::Points->value              => $s->classical_points,
+                StandingsColumn::SonnebornBerger->value     => $s->scores[StandingsMetric::SonnebornBerger->value] ?? null,
+                StandingsColumn::Buchholz->value            => $s->scores[StandingsMetric::Buchholz->value] ?? null,
+                StandingsColumn::PerformanceRating->value   => $s->tpr,
+                StandingsColumn::ColorBalance->value        => $s->color_balance,
+                StandingsColumn::ColorStreak->value         => $streaks[$s->season_player_id] ?? 0,
+                StandingsColumn::KeizerScore->value         => $s->keizer_score,
+                StandingsColumn::KeizerScorePrevious->value => $prev?->keizer_score,
+                StandingsColumn::RankDelta->value           => $prev !== null ? $prev->rank - $s->rank : null,
             ];
         }, $snapshots);
 

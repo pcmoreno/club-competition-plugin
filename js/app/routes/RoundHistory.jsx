@@ -387,7 +387,7 @@ function StandingsAfter( { round, seasonId, meId } ) {
 								].join( ' ' ) }
 							>
 								<td className="num px-4 py-2 text-ink-3">
-									{ r.rank }
+									{ r.position }
 								</td>
 								<td className="px-4 py-2">
 									{ r.player_id ? (
@@ -411,9 +411,7 @@ function StandingsAfter( { round, seasonId, meId } ) {
 									</td>
 								) }
 								<td className="num px-4 py-2 text-right font-mono text-ink-3">
-									{ Number( r.classical_points ).toFixed(
-										1
-									) }
+									{ Number( r.points ).toFixed( 1 ) }
 								</td>
 							</tr>
 						);

@@ -8,104 +8,84 @@ const decimal = ( n, places ) =>
 	Number.isFinite( Number( n ) ) ? Number( n ).toFixed( places ) : '—';
 
 // Every column the display settings can pick, keyed by its StandingsColumn
-// value. `sort` names the row field it sorts on (none for the name), `dir` the
-// first direction a click sorts in, and `hideEmpty` drops a column that carries
-// no data for this season, e.g. Category in an undivided field.
+// value, which is also the row field it reads. `dir` makes it sortable and is
+// the first direction a click sorts in; `hideEmpty` drops a column that carries
+// no data for this season, e.g. Category in an undivided field; `cell` formats
+// the value.
 const COLUMNS = {
-	position: { label: 'Rank', sort: 'rank', dir: 'asc', width: 'w-16' },
+	position: { label: 'Rank', dir: 'asc', width: 'w-16' },
 	name: { label: 'Player' },
 	category: {
 		label: 'Cat',
-		hideEmpty: ( r ) => r.category != null && r.category !== '',
-		cell: ( r ) => r.category ?? '—',
+		hideEmpty: ( v ) => v != null && v !== '',
 		className: 'whitespace-nowrap text-ink-3',
 	},
-	rating: { label: 'Rating', sort: 'rating', dir: 'desc', mono: true },
-	start_rating: { label: 'Start', sort: 'elo', dir: 'desc', mono: true },
-	games: { label: 'Games', sort: 'games', dir: 'desc', mono: true },
+	rating: { label: 'Rating', dir: 'desc', mono: true },
+	start_rating: { label: 'Start', dir: 'desc', mono: true },
+	games: { label: 'Games', dir: 'desc', mono: true },
 	keizer_score: {
 		label: 'Score',
-		sort: 'keizer_score',
 		dir: 'desc',
 		mono: true,
 		strong: true,
-		hideEmpty: ( r ) => r.keizer_score != null,
+		hideEmpty: ( v ) => v != null,
 	},
 	keizer_score_previous: {
 		label: 'Prev',
-		sort: 'keizer_score_previous',
 		dir: 'desc',
 		mono: true,
-		hideEmpty: ( r ) => r.keizer_score_previous != null,
+		hideEmpty: ( v ) => v != null,
 	},
 	points: {
 		label: 'Pts',
-		sort: 'classical_points',
 		dir: 'desc',
 		mono: true,
 		strong: true,
-		cell: ( r ) => decimal( r.classical_points, 1 ),
+		cell: ( v ) => decimal( v, 1 ),
 	},
-	wins: { label: 'W', sort: 'wins', dir: 'desc', mono: true },
-	draws: { label: 'D', sort: 'draws', dir: 'desc', mono: true },
-	losses: { label: 'L', sort: 'losses', dir: 'desc', mono: true },
+	wins: { label: 'W', dir: 'desc', mono: true },
+	draws: { label: 'D', dir: 'desc', mono: true },
+	losses: { label: 'L', dir: 'desc', mono: true },
 	byes: {
 		label: 'Byes',
-		sort: 'byes',
 		dir: 'desc',
 		mono: true,
-		hideEmpty: ( r ) => ( r.byes ?? 0 ) > 0,
+		hideEmpty: ( v ) => ( v ?? 0 ) > 0,
 	},
 	sonneborn_berger: {
 		label: 'SB',
-		sort: 'sonneborn_berger',
 		dir: 'desc',
 		mono: true,
-		cell: ( r ) => decimal( r.sonneborn_berger, 2 ),
+		cell: ( v ) => decimal( v, 2 ),
 	},
 	buchholz: {
 		label: 'Buch',
-		sort: 'buchholz',
 		dir: 'desc',
 		mono: true,
-		cell: ( r ) => decimal( r.buchholz, 1 ),
+		cell: ( v ) => decimal( v, 1 ),
 	},
-	performance_rating: { label: 'TPR', sort: 'tpr', dir: 'desc', mono: true },
+	performance_rating: { label: 'TPR', dir: 'desc', mono: true },
 	color_balance: {
 		label: 'Color',
-		sort: 'color_balance',
 		dir: 'desc',
 		mono: true,
-		cell: ( r ) =>
-			Number.isFinite( r.color_balance )
-				? signed( r.color_balance )
-				: '—',
+		cell: ( v ) => ( Number.isFinite( v ) ? signed( v ) : '—' ),
 	},
 	color_streak: {
 		label: 'Streak',
-		sort: 'color_streak',
 		dir: 'desc',
 		mono: true,
-		cell: ( r ) => {
-			const n = r.color_streak ?? 0;
-			if ( n === 0 ) {
-				return '—';
-			}
-			return `${ Math.abs( n ) }${ n > 0 ? 'W' : 'B' }`;
-		},
+		cell: ( v ) => ( v ? `${ Math.abs( v ) }${ v > 0 ? 'W' : 'B' }` : '—' ),
 	},
 	rank_delta: {
 		label: 'Move',
-		sort: 'rank_delta',
 		dir: 'desc',
 		mono: true,
-		cell: ( r ) => {
-			if ( r.rank_delta == null || r.rank_delta === 0 ) {
+		cell: ( v ) => {
+			if ( ! v ) {
 				return '—';
 			}
-			return r.rank_delta > 0
-				? `▲${ r.rank_delta }`
-				: `▼${ -r.rank_delta }`;
+			return v > 0 ? `▲${ v }` : `▼${ -v }`;
 		},
 	},
 };
@@ -121,7 +101,7 @@ export function StandingsTable( {
 	playerId = null,
 	linkPlayers = true,
 } ) {
-	const [ sort, setSort ] = useState( { key: 'rank', dir: 'asc' } );
+	const [ sort, setSort ] = useState( { key: 'position', dir: 'asc' } );
 
 	const rows = [ ...unsorted ].sort( ( a, b ) => {
 		const av = a[ sort.key ] ?? 0;
@@ -129,11 +109,11 @@ export function StandingsTable( {
 		return sort.dir === 'asc' ? av - bv : bv - av;
 	} );
 
-	const onSort = ( col ) =>
+	const onSort = ( key ) =>
 		setSort( ( s ) =>
-			s.key === col.sort
-				? { key: col.sort, dir: s.dir === 'asc' ? 'desc' : 'asc' }
-				: { key: col.sort, dir: col.dir }
+			s.key === key
+				? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' }
+				: { key, dir: COLUMNS[ key ].dir }
 		);
 
 	const shown = columns
@@ -141,7 +121,7 @@ export function StandingsTable( {
 		.filter(
 			( key ) =>
 				! COLUMNS[ key ].hideEmpty ||
-				rows.some( COLUMNS[ key ].hideEmpty )
+				rows.some( ( r ) => COLUMNS[ key ].hideEmpty( r[ key ] ) )
 		);
 	// The enrolment rating sits beside the name unless a rating has its own column.
 	const ratingBesideName =
@@ -154,9 +134,10 @@ export function StandingsTable( {
 					<tr className="border-b border-rule text-left text-xs uppercase tracking-wide text-muted">
 						{ shown.map( ( key ) => {
 							const col = COLUMNS[ key ];
-							return col.sort ? (
+							return col.dir ? (
 								<SortTh
 									key={ key }
+									colKey={ key }
 									col={ col }
 									sort={ sort }
 									onSort={ onSort }
@@ -190,7 +171,7 @@ export function StandingsTable( {
 										<td key={ key } className="px-4 py-2.5">
 											<span className="mr-2 text-base text-ink-2">
 												{ pieceForRank(
-													r.rank,
+													r.position,
 													total
 												) }
 											</span>
@@ -207,9 +188,10 @@ export function StandingsTable( {
 												</span>
 											) }
 											{ isMe && <YouTag /> }
-											{ ratingBesideName && r.elo ? (
+											{ ratingBesideName &&
+											r.start_rating ? (
 												<span className="num ml-2 text-xs text-muted">
-													{ r.elo }
+													{ r.start_rating }
 												</span>
 											) : null }
 										</td>
@@ -217,7 +199,7 @@ export function StandingsTable( {
 										<Cell
 											key={ key }
 											col={ COLUMNS[ key ] }
-											row={ r }
+											value={ r[ key ] }
 										/>
 									)
 								) }
@@ -230,8 +212,8 @@ export function StandingsTable( {
 	);
 }
 
-function Cell( { col, row } ) {
-	const value = col.cell ? col.cell( row ) : ( row[ col.sort ] ?? '—' );
+function Cell( { col, value } ) {
+	const shown = col.cell ? col.cell( value ) : ( value ?? '—' );
 	const tone = col.className ?? ( col.strong ? 'text-ink' : 'text-ink-3' );
 	return (
 		<td
@@ -239,18 +221,18 @@ function Cell( { col, row } ) {
 				col.mono ? 'num font-mono' : ''
 			} ${ tone }` }
 		>
-			{ value }
+			{ shown }
 		</td>
 	);
 }
 
-function SortTh( { col, sort, onSort, className = '' } ) {
-	const active = sort.key === col.sort;
+function SortTh( { colKey, col, sort, onSort, className = '' } ) {
+	const active = sort.key === colKey;
 	return (
 		<th className={ `px-4 py-2 font-medium ${ className }` }>
 			<button
 				type="button"
-				onClick={ () => onSort( col ) }
+				onClick={ () => onSort( colKey ) }
 				className="inline-flex items-center gap-1 uppercase tracking-wide text-muted hover:text-ink"
 			>
 				{ col.label }
