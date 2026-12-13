@@ -360,17 +360,19 @@ function StandingsAfter( { round, seasonId, meId } ) {
 			<table className="w-full text-sm">
 				<thead>
 					<tr className="border-b border-rule text-left text-xs uppercase tracking-wide text-muted">
-						<th className="w-10 px-4 py-2 font-medium">#</th>
+						<th className="w-10 px-4 py-2 text-center font-medium">
+							#
+						</th>
 						<th className="px-4 py-2 font-medium">Player</th>
 						<th className="w-12 px-2 py-2 text-center font-medium">
 							±
 						</th>
 						{ hasScore && (
-							<th className="w-16 px-4 py-2 text-right font-medium">
+							<th className="w-16 px-4 py-2 text-center font-medium">
 								Score
 							</th>
 						) }
-						<th className="w-12 px-4 py-2 text-right font-medium">
+						<th className="w-12 px-4 py-2 text-center font-medium">
 							Pts
 						</th>
 					</tr>
@@ -386,7 +388,7 @@ function StandingsAfter( { round, seasonId, meId } ) {
 									isMe ? youRowClass : '',
 								].join( ' ' ) }
 							>
-								<td className="num px-4 py-2 text-ink-3">
+								<td className="num px-4 py-2 text-center text-ink-3">
 									{ r.position }
 								</td>
 								<td className="px-4 py-2">
@@ -406,11 +408,11 @@ function StandingsAfter( { round, seasonId, meId } ) {
 									<Mover delta={ r.rank_delta } />
 								</td>
 								{ hasScore && (
-									<td className="num px-4 py-2 text-right font-mono text-ink">
+									<td className="num px-4 py-2 text-center font-mono text-ink">
 										{ r.keizer_score ?? '—' }
 									</td>
 								) }
-								<td className="num px-4 py-2 text-right font-mono text-ink-3">
+								<td className="num px-4 py-2 text-center font-mono text-ink-3">
 									{ Number( r.points ).toFixed( 1 ) }
 								</td>
 							</tr>
