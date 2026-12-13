@@ -24,6 +24,10 @@ Build a zip with `bin/package.sh` and upload it in wp-admin under Plugins → Ad
 New → Upload Plugin, choosing "Replace current with uploaded". Migrations run on
 `plugins_loaded`, so there is nothing to run afterwards.
 
+## Documentation
+
+- [Tournament settings](docs/settings.md) — what every setting does, per pairing system
+
 ## Development
 
 ### Setup

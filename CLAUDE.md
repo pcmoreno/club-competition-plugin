@@ -772,14 +772,14 @@ row for every player who did not play, every round — playing + absent equals t
 whole roster exactly, so roughly half the club is written out each week. Ours is
 the inverse: no row means present, and a row is the exception.
 
-The difference matters to anything that imports one. Those rows say "didn't
-play", not "declared an absence", and under Keizer every absence scores
-`Par × OwnV` — so taking them literally would mark half the field personally
-absent in every round and price it. A `pairing_bye` is the only one that maps
-across cleanly, and Sevilla writes none of those while the present count stays
-even. Sevilla's own absence reasons are bare integers with no labels in the
-export (`<Reason>0</Reason>`, `<Reason>1</Reason>`), so the mapping cannot be
-read off the file either.
+Sevilla prices those rows too, so they map across rather than being noise.
+`<Reason>1</Reason>` is "Afw met bericht" (absence with notice) and maps to
+`personal`; `<Reason>0</Reason>` is "Afw zndr bericht" (no-show) and maps to
+`no_show`. The export carries no labels, so these come from the club's player
+pages, and club duty's code has not appeared yet. A no-show is re-paired on the
+night, so the file holds only the games actually played; the Sunday pairing it
+replaced is not in it. There is no `.sev` importer: a file is converted to
+fixture JSON for the Import dialog first.
 
 ### Tournament Contacts
 

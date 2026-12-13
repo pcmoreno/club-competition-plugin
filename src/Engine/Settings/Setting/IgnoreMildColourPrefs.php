@@ -39,7 +39,7 @@ final class IgnoreMildColourPrefs implements SettingInterface
             'key'     => self::KEY,
             'label'   => 'Ignore weak colour preferences',
             'type'    => FieldType::Toggle->value,
-            'hint'    => 'A player whose colours are already even only gets their preference when nobody else wants it.',
+            'hint'    => 'A player whose colours are already even and who only wants to alternate loses the colour to a real claim. Only matters when the colour goes to whoever needs it most.',
             'default' => self::DEFAULT,
         ];
     }
