@@ -12,7 +12,9 @@ use SCS\Engine\Settings\Setting\BottomValue;
 use SCS\Engine\Settings\Setting\ByeTypes;
 use SCS\Engine\Settings\Setting\GameOutcomes;
 use SCS\Engine\Settings\Setting\InitialOrder;
+use SCS\Engine\Settings\Setting\MaxScoredAbsences;
 use SCS\Engine\Settings\Setting\PairingByePoints;
+use SCS\Engine\Settings\Setting\RatingKFactor;
 use SCS\Engine\Settings\Setting\Revaluation;
 use SCS\Engine\Settings\Setting\ScoreDecimals;
 use SCS\Engine\Settings\Setting\TiebreakConfig;
@@ -89,6 +91,8 @@ final class KeizerScoringSettings implements TournamentScoringSettings
         private readonly array $tiebreakers = Tiebreakers::DEFAULT,
         private readonly array $tiebreakConfig = TiebreakConfig::DEFAULT,
         private readonly float $pairingByePoints = PairingByePoints::DEFAULT,
+        private readonly int $ratingKFactor = RatingKFactor::DEFAULT,
+        private readonly ?int $maxScoredAbsences = null,
     ) {
     }
 
@@ -136,6 +140,17 @@ final class KeizerScoringSettings implements TournamentScoringSettings
     public function assignValuesOn(): AssignValuesOn
     {
         return $this->assignValuesOn;
+    }
+
+    public function ratingKFactor(): int
+    {
+        return $this->ratingKFactor;
+    }
+
+    // Null when every personal absence scores.
+    public function maxScoredAbsences(): ?int
+    {
+        return $this->maxScoredAbsences;
     }
 
     public function revaluation(): RevaluationMode
@@ -196,9 +211,11 @@ final class KeizerScoringSettings implements TournamentScoringSettings
             ValueStepEvery::KEY  => $this->valueStepEvery,
             ValueMultiplier::KEY => $this->valueMultiplier,
             AssignValues::KEY    => $this->assignValuesOn->value,
+            RatingKFactor::KEY   => $this->ratingKFactor,
             Revaluation::KEY     => $this->revaluation->value,
             AddInitialValue::KEY => $this->addInitialValue,
             PairingByePoints::KEY => $this->pairingByePoints,
+            MaxScoredAbsences::KEY => $this->maxScoredAbsences,
             ValueDecimals::KEY   => $this->valueDecimals,
             ScoreDecimals::KEY   => $this->scoreDecimals,
             AalsmeerRounds::KEY  => $this->aalsmeerRounds,
@@ -217,6 +234,7 @@ final class KeizerScoringSettings implements TournamentScoringSettings
             self::group(ScoringSettingsGroup::Calculation, [
                 (new AddInitialValue())->field(),
                 (new PairingByePoints())->field(),
+                (new MaxScoredAbsences())->field(),
             ]),
             // Selects first, then the numbers they govern — which of the
             // numbers apply depends on the valuation method, and each says so
@@ -224,6 +242,7 @@ final class KeizerScoringSettings implements TournamentScoringSettings
             self::group(ScoringSettingsGroup::PlayerValuation, [
                 (new Valuation())->field(),
                 (new AssignValues())->field(),
+                (new RatingKFactor())->field(),
                 (new InitialOrder())->field(),
                 (new Revaluation())->field(),
                 (new TopValue())->field(),
@@ -287,6 +306,8 @@ final class KeizerScoringSettings implements TournamentScoringSettings
             valueStepEvery:  (new ValueStepEvery())->normalise($values[ValueStepEvery::KEY] ?? null),
             valueMultiplier: (new ValueMultiplier())->normalise($values[ValueMultiplier::KEY] ?? null),
             assignValuesOn:  (new AssignValues())->normalise($values[AssignValues::KEY] ?? null),
+            ratingKFactor:   (new RatingKFactor())->normalise($values[RatingKFactor::KEY] ?? null),
+            maxScoredAbsences: (new MaxScoredAbsences())->normalise($values[MaxScoredAbsences::KEY] ?? null),
             revaluation:     (new Revaluation())->normalise($values[Revaluation::KEY] ?? null),
             aalsmeerRounds:  (new AalsmeerRounds())->normalise($values[AalsmeerRounds::KEY] ?? null),
             aalsmeerOffset:  (new AalsmeerOffset())->normalise($values[AalsmeerOffset::KEY] ?? null),

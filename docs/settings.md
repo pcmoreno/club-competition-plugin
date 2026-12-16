@@ -188,15 +188,24 @@ fractions of the player's own value.
   alongside the Keizer score. It doesn't change the Keizer score itself. No other
   bye type adds points under Keizer: their values are fractions of the player's
   own value, not points.
+- **Personal absences that score** (*All of them*) — with a number set, a
+  player's personal absences past it score nothing (Sevilla's "Maximum abs with
+  msg allowed"). Club duty, pairing byes and other bye types always score.
 
 **Player valuation**
 
 - **Valuation method** (*Position range, top to bottom*) — how a position in
   the ranking becomes a value. *Position range* spreads values evenly from the
   top value to the bottom value. *Position from top* / *from bottom* start at
-  one end and step by a fixed amount.
-- **Take values from** (*The Keizer score*) — what the ranking for values is
-  built from.
+  one end and step by a fixed amount. *Relative strength* gives the strongest
+  player the top value and the weakest the bottom value, and everyone else a
+  value in proportion to their strength; round 1 uses *Position range*.
+- **Take values from** (*The Keizer score*) — what players are valued on: their
+  score, or their *Current rating*. The current rating is the enrolment rating
+  moved by the results so far. It only prices players: it isn't shown, and the
+  enrolment rating doesn't change.
+- **Rating K-factor** (17) — how strongly results move the current rating. Only
+  used with *Current rating*.
 - **Opening value order** (*Rating, highest first*) — round 1 has no scores, so
   the first values follow rating or enrolment order. They price round 1's games
   and carry forward all season.

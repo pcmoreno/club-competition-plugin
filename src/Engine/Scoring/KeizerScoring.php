@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace SCS\Engine\Scoring;
 
+use SCS\Engine\Scoring\Keizer\CurrentRatings;
 use SCS\Engine\Scoring\Keizer\ValueLadder;
 use SCS\Engine\Settings\KeizerScoringSettings;
+use SCS\Entity\Enum\AssignValuesOn;
+use SCS\Entity\Enum\ByeType;
 use SCS\Entity\Enum\InitialValueOrder;
+use SCS\Entity\Game;
 use SCS\Entity\Round;
 use SCS\Entity\Season;
 use SCS\Entity\SeasonPlayer;
@@ -63,7 +67,8 @@ final class KeizerScoring implements ScoringStrategyInterface
             ));
         }
 
-        $values = $this->ladder->build($this->ladderOrder($roster, $previousStandings), $this->settings);
+        $strengths = $this->strengths($round, $roster, $games, $previousStandings);
+        $values    = $this->ladder->build($this->ladderOrder($roster, $previousStandings, $strengths), $this->settings, $strengths);
 
         $ratings = [];
         foreach ($roster as $player) {
@@ -131,7 +136,12 @@ final class KeizerScoring implements ScoringStrategyInterface
             $total += $this->settings->pointsFor($game['outcome']) * ($values[$game['opponent']] ?? 0.0);
         }
 
+        $absences = 0;
+        $limit    = $this->settings->maxScoredAbsences();
         foreach ($context->byesByPlayer[$seasonPlayerId] ?? [] as $byeKey) {
+            if ($limit !== null && $byeKey === ByeType::Personal->value && ++$absences > $limit) {
+                continue;
+            }
             $total += $this->settings->byePoints($byeKey) * $own;
         }
 
@@ -141,15 +151,54 @@ final class KeizerScoring implements ScoringStrategyInterface
     }
 
     /**
+     * What players are valued on as it stood after the previous round, or null
+     * for round 1, which opens on the configured order instead.
+     *
+     * @param  list<SeasonPlayer>      $roster
+     * @param  list<Game>              $games
+     * @param  list<StandingsSnapshot> $previousStandings
+     * @return array<int,float>|null
+     */
+    private function strengths(Round $round, array $roster, array $games, array $previousStandings): ?array
+    {
+        if ($previousStandings === []) {
+            return null;
+        }
+
+        if ($this->settings->assignValuesOn() === AssignValuesOn::Rating) {
+            $earlier = array_values(array_filter($games, static fn (Game $game) => $game->round_id !== $round->id));
+
+            return CurrentRatings::compute($roster, $earlier, $this->settings->ratingKFactor());
+        }
+
+        $scores    = array_column($previousStandings, 'keizer_score', 'season_player_id');
+        $strengths = [];
+        foreach ($roster as $player) {
+            $strengths[$player->id] = (float)($scores[$player->id] ?? 0);
+        }
+
+        return $strengths;
+    }
+
+    /**
      * The order the ladder's rungs are handed out in: last round's ranking, with
-     * anyone who wasn't in it falling in behind by the opening order.
+     * anyone who wasn't in it falling in behind by the opening order. Valued on
+     * rating, the current rating decides instead.
      *
      * @param  list<SeasonPlayer>      $roster
      * @param  list<StandingsSnapshot> $previousStandings
+     * @param  array<int,float>|null   $strengths
      * @return list<int>
      */
-    private function ladderOrder(array $roster, array $previousStandings): array
+    private function ladderOrder(array $roster, array $previousStandings, ?array $strengths): array
     {
+        if ($strengths !== null && $this->settings->assignValuesOn() === AssignValuesOn::Rating) {
+            $ordered = $roster;
+            usort($ordered, fn (SeasonPlayer $a, SeasonPlayer $b): int => $strengths[$b->id] <=> $strengths[$a->id] ?: $this->openingOrder($a, $b));
+
+            return array_map(static fn (SeasonPlayer $player) => $player->id, $ordered);
+        }
+
         $rank = [];
         foreach ($previousStandings as $snapshot) {
             $rank[$snapshot->season_player_id] = $snapshot->rank;

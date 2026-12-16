@@ -39,6 +39,7 @@ final class BottomValue implements SettingInterface
             'step'    => 1,
             'enabledBy' => ['key' => Valuation::KEY, 'value' => [
                 ValuationMethod::PositionRange->value,
+                ValuationMethod::Strength->value,
                 ValuationMethod::PositionFromBottom->value,
             ]],
         ];
