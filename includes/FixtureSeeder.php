@@ -10,8 +10,8 @@ use SCS\Services\SeasonImportService;
 /**
  * Auto-imports the plugin-shipped season fixtures so a deploy populates the
  * site with no WP-CLI access and no admin login required (the production host
- * has neither readily available). The shipped fixtures are finished, historical
- * seasons, so seeding them is safe — nothing live is being overwritten.
+ * has neither readily available). Only finished seasons are seeded; one still
+ * being played is left for an admin to load from the Import dialog.
  *
  * Gated like migrations: each fixture name is recorded in an option once seeded,
  * so every fixture imports EXACTLY ONCE and never again. The option is updated
@@ -47,7 +47,10 @@ class FixtureSeeder
 
         foreach ($pending as $name) {
             try {
-                $service->import($name);
+                // Recorded as seeded either way, so it isn't decoded on every request.
+                if ($service->isFinished($name)) {
+                    $service->import($name);
+                }
             } catch (\Throwable $e) {
                 // A malformed fixture must not fatal the whole site. Skip it
                 // (it'll be retried next load) and carry on with the rest.
