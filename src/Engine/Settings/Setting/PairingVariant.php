@@ -24,7 +24,7 @@ final class PairingVariant implements SettingInterface
             'key'     => self::KEY,
             'label'   => 'Pair on',
             'type'    => FieldType::Select->value,
-            'hint'    => 'The order players are matched up in. The score is the plain ranking; the percentage damps players who have hardly played.',
+            'hint'    => 'The order players are matched up in. The score is the plain ranking; the percentage damps players who have hardly played; rating towards score places newcomers by rating until they have played enough games.',
             'default' => KeizerPairingVariant::Score->value,
             'options' => array_map(
                 static fn (KeizerPairingVariant $v) => ['value' => $v->value, 'label' => $v->label()],

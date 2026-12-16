@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SCS\Engine\Settings\Setting;
 
 use SCS\Entity\Enum\FieldType;
+use SCS\Entity\Enum\KeizerPairingVariant;
 
 /**
  * The GC constant in the damped pairing percentage:
@@ -31,14 +32,15 @@ final class GameCorrection implements SettingInterface
     public function field(): array
     {
         return [
-            'key'     => self::KEY,
-            'label'   => 'Game correction',
-            'type'    => FieldType::Number->value,
-            'hint'    => 'Imaginary games added before the percentage is worked out. Higher damps newcomers harder.',
-            'default' => self::DEFAULT,
-            'min'     => 0,
-            'max'     => self::MAX,
-            'step'    => 1,
+            'key'       => self::KEY,
+            'label'     => 'Game correction',
+            'type'      => FieldType::Number->value,
+            'hint'      => 'Imaginary games added before the percentage is worked out. Higher damps newcomers harder.',
+            'default'   => self::DEFAULT,
+            'min'       => 0,
+            'max'       => self::MAX,
+            'step'      => 1,
+            'enabledBy' => ['key' => PairingVariant::KEY, 'value' => KeizerPairingVariant::Percentage->value],
         ];
     }
 
