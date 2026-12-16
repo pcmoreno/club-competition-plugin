@@ -130,6 +130,15 @@ standard scoring adds to a total, here used as coefficients. Values come from a
 bottom takes `bottomValue`, everyone linear between, rounded. Defaults are
 200/100, fitted to the club's own history.
 
+**In 2026-27 the club values players by rating instead**: `valuationMethod`
+`strength` (Sevilla's "Strength": linear between the strongest and the weakest)
+on `assignValuesOn` `rating`. `CurrentRatings` solves the current rating as
+Sevilla's "Full" iteration does, from the games before the round being scored.
+Round 1 opens on the position ladder. K 17 reproduces the ratings Sevilla
+published within a point over 14 rounds, although the `.sev` says 20.
+`maxScoredAbsences` (10 at the club) caps how many `personal` absences score;
+other bye types don't count towards it.
+
 Two things to know:
 
 - **The whole season is re-priced every round**, not incremented — a win against

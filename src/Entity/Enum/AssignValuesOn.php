@@ -36,6 +36,6 @@ enum AssignValuesOn: string
 
     public function isImplemented(): bool
     {
-        return $this === self::Score;
+        return $this === self::Score || $this === self::Rating;
     }
 }
