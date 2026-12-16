@@ -11,6 +11,7 @@ use SCS\Entity\Enum\PairingSystem;
 use SCS\Entity\Enum\RoundStatus;
 use SCS\Entity\Enum\SeasonStatus;
 use SCS\Entity\Enum\TimeControl;
+use SCS\Exception\ConflictException;
 use SCS\Exception\NotFoundException;
 use SCS\Exception\ValidationException;
 use SCS\Repository\AttendanceRepository;
@@ -48,6 +49,7 @@ class SeasonImportService
         private readonly GameRepository $games,
         private readonly AttendanceRepository $attendance,
         private readonly StandingsSnapshotRepository $snapshots,
+        private readonly SettingsValidator $settingsValidator,
         private readonly string $fixturesDir,
     ) {
     }
@@ -87,6 +89,12 @@ class SeasonImportService
         }, $files);
     }
 
+    // Whether a fixture holds a finished season, the only kind safe to load unasked.
+    public function isFinished(string $name): bool
+    {
+        return $this->status($this->read($name)['season']) === SeasonStatus::Completed;
+    }
+
     /**
      * Import a fixture by name. Returns a summary of what was seeded.
      *
@@ -102,7 +110,10 @@ class SeasonImportService
     /** @return array<string, int> */
     private function apply(array $data): array
     {
-        $seasonId    = $this->upsertSeason($data['season']);
+        $this->assertNothingPlayedSince($data);
+
+        $byeKeys     = array_values(array_unique(array_column(array_merge(...array_column($data['rounds'], 'absences')), 'type')));
+        $seasonId    = $this->upsertSeason($data['season'], $byeKeys);
         $timeControl = $this->timeControl($data['season']);
 
         // Player registry: upsert by name first, so every name in the season
@@ -159,7 +170,7 @@ class SeasonImportService
             return $seasonPlayerIdByName[$playerName];
         };
 
-        $counts = ['rounds' => 0, 'games' => 0, 'byes' => 0, 'snapshots' => 0];
+        $counts = ['rounds' => 0, 'games' => 0, 'byes' => 0, 'absences' => 0, 'snapshots' => 0];
         foreach ($data['rounds'] as $r) {
             $round = $this->rounds->create(
                 $seasonId,
@@ -184,6 +195,11 @@ class SeasonImportService
             foreach ($r['byes'] ?? [] as $byeName) {
                 $this->attendance->save($round->id, $resolveEnrolment($byeName), AttendanceStatus::Present, ByeType::PairingBye->value);
                 $counts['byes']++;
+            }
+
+            foreach ($r['absences'] ?? [] as $absence) {
+                $this->attendance->save($round->id, $resolveEnrolment($absence['name']), AttendanceStatus::Absent, $absence['type']);
+                $counts['absences']++;
             }
 
             foreach ($r['standings'] ?? [] as $s) {
@@ -221,8 +237,65 @@ class SeasonImportService
         return TimeControl::from($s['time_control'] ?? TimeControl::Classical->value);
     }
 
-    /** Find-or-create the season by name, then sync its metadata. */
-    private function upsertSeason(array $s): int
+    /**
+     * Refuse to replace a season that has moved on past the fixture: its later
+     * rounds exist nowhere else.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function assertNothingPlayedSince(array $data): void
+    {
+        $season = $this->seasons->findByName($data['season']['name']);
+        if ($season === null) {
+            return;
+        }
+
+        $last = max([0, ...array_map('intval', array_column($data['rounds'], 'number'))]);
+        foreach ($this->rounds->findBySeason($season->id) as $round) {
+            if ($round->round_number > $last) {
+                throw new ConflictException(sprintf(
+                    '"%s" already has round %d, and the fixture stops at round %d. Importing would delete it.',
+                    $season->name,
+                    $round->round_number,
+                    $last
+                ));
+            }
+        }
+    }
+
+    /** @param array<string, mixed> $s */
+    private function status(array $s): SeasonStatus
+    {
+        return SeasonStatus::from($s['status'] ?? SeasonStatus::Completed->value);
+    }
+
+    /**
+     * The settings columns the fixture carries; one it leaves out stays as it is.
+     *
+     * @param  array<string, mixed>  $s
+     * @param  list<string>          $byeKeys every bye type the fixture's rounds use
+     * @return array<string, string>
+     */
+    private function settings(array $s, array $byeKeys): array
+    {
+        $system  = PairingSystem::from($s['pairing_system'] ?? PairingSystem::Keizer->value);
+        $columns = [];
+        if (isset($s['pairing_settings'])) {
+            $columns['pairing_settings'] = (string)json_encode($this->settingsValidator->validatePairing($system, $s['pairing_settings']));
+        }
+        if (isset($s['scoring_settings'])) {
+            $columns['scoring_settings'] = (string)json_encode($this->settingsValidator->validateScoring($system, $s['scoring_settings'], $byeKeys));
+        }
+
+        return $columns;
+    }
+
+    /**
+     * Find-or-create the season by name, then sync its metadata.
+     *
+     * @param list<string> $byeKeys
+     */
+    private function upsertSeason(array $s, array $byeKeys): int
     {
         $season = $this->seasons->findByName($s['name']);
         if ($season === null) {
@@ -243,12 +316,9 @@ class SeasonImportService
             'end_date'       => $s['end_date'] ?? null,
             'pairing_system' => (PairingSystem::from($s['pairing_system'] ?? PairingSystem::Keizer->value))->value,
             'time_control'   => $this->timeControl($s)->value,
-            // An import always seeds a finished, historical competition (a full
-            // scrape of a past season), so it is always marked "completed" —
-            // regardless of what the fixture's status field says.
-            'status'         => SeasonStatus::Completed->value,
+            'status'         => $this->status($s)->value,
             'categories'     => json_encode($s['categories'] ?? []),
-        ]);
+        ] + $this->settings($s, $byeKeys));
 
         return $season->id;
     }
