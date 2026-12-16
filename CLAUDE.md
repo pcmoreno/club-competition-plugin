@@ -145,12 +145,19 @@ Values come from the previous round's ranking (Sevilla's `Revaluation: Classic`
 completing round N when N−1 has no snapshot throws a `ConflictException`.
 
 **Pairing** (`src/Engine/Pairing/KeizerPairing.php`, a `PerRoundPairing`) sorts
-by Keizer score or by Sevilla's damped percentage
-`(wins + ½ draws + SC) / (games + GC)`, then pairs neighbours. It works in from
+by Keizer score, by Sevilla's damped percentage
+`(wins + ½ draws + SC) / (games + GC)`, or by its "Rating towards score", then
+pairs neighbours. It works in from
 **both ends** by default rather than straight down the list, which keeps the
 awkward remainder in the middle of the field instead of dumping it on the
 weakest players. Standard and colour-aware algorithms are built; the weighted
 variants are exposed but coerce back to standard.
+
+**Rating towards score** is the club's setting and blends raw numbers:
+`w × rating + (1 − w) × score`, `w = max(0, 1 − games / gamesToFullScore)`, on
+the enrolment rating. Sevilla doesn't document the formula; this one is fitted
+to the club's 2026-27 season, where it explains 111 of 128 pairing steps against
+85 for score alone.
 
 **The pairing bye** (`chooseBye`) goes to a present player with the fewest
 pairing byes so far; `byeChoice` picks among them. Random is drawn afresh on
@@ -167,9 +174,10 @@ the controller answers 409 `code: bye_required`. The admin picks in
 **Generate pairs around hand-made boards**, as Sevilla does with fixed games.
 Boards already on the round are passed to `pairNextRound` as `$fixed` and kept
 as they are; only the present players left off them are paired, and the bye is
-decided among those. The whole sheet is then numbered by ranking, fixed boards
-included (the club's "Sort pairing according to ranking" on, "Keep fixed games
-on top" off), and colours on the generated boards use those numbers. Generate
+decided among those. The whole sheet is then numbered by the standings,
+whichever order the field was paired in, fixed boards included (the club's
+"Sort pairing according to ranking" on, "Keep fixed games on top" off), and
+colours on the generated boards use those numbers. Generate
 is refused when fewer than two players are left to pair.
 
 **Rematches are discouraged, not forbidden.** `Pairing ▸ Values` sets a minimum
@@ -208,7 +216,8 @@ games gap, and a pair is separated by the lesser of their two counts.
    larger imbalance if it is off; then the two histories compared backwards,
    white going to whoever had black at the latest difference; then
    `colorPriority`; then the all-criteria-tie rule (`colorTieCriterion` plus
-   its award). `colorPriority` None goes straight to that last rule.
+   its award). "Higher ranked" in both means the standings, as in the manual,
+   not the pairing order. `colorPriority` None goes straight to that last rule.
 
 Replaying 2025-26 with the club's settings, this matches the colours actually
 played in 91% of games (96% of rematches). The fixture includes hand-made
@@ -292,9 +301,10 @@ pairing by strength, which was this file's previous claim:
 So wide gaps are acceptable inside a category or between neighbours, and
 impossible across two — which only a category rule produces.
 
-One loose end: paired players are markedly closer in **rating order**
-(median gap 5, max 24) than in **Keizer-score order** (median 9, max 43). The
-pairing order may not be the score at all. Deliberately not acted on yet.
+In 2025-26, paired players are markedly closer in **rating order** (median gap
+5, max 24) than in **Keizer-score order** (median 9, max 43). Rating towards
+score, confirmed for 2026-27, would pull the same way; it hasn't been tested
+against 2025-26.
 
 Categories also drive the standings filter.
 

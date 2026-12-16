@@ -63,7 +63,6 @@ final class KeizerPairing implements PerRoundPairing
             $fixedIds[$game->white_season_player_id] = true;
             $fixedIds[$game->black_season_player_id] = true;
         }
-        $sheetRank = $this->rankIndex($order);
         $order     = array_values(array_filter($order, static fn (SeasonPlayer $p) => !isset($fixedIds[$p->id])));
 
         if (count($order) < 2) {
@@ -80,26 +79,24 @@ final class KeizerPairing implements PerRoundPairing
         $colours  = $this->colourHistory($history);
         $mutual   = $this->mutualColours($history);
         $meetings = $this->meetings($history);
-        $rank     = $this->rankIndex($order);
 
         $categories = $this->categoryOrder($season->categories);
 
-        $pairs = $this->pairs($order, $colours, $meetings, $rank, $categories);
+        $pairs = $this->pairs($order, $colours, $meetings, $categories);
         $pairs = $this->placeStranded($order, $pairs, $meetings, $categories);
         $this->assertNobodyStrandedByRating($order, $pairs);
         $pairs = $this->repairCategories($pairs, $categories, $meetings, $colours);
 
-        // Board 1 is the pair containing the highest ranked player, which is
-        // what an organiser expects reading down the sheet — the order boards
-        // were *made* in alternates between the ends of the field and would
-        // number them nonsensically. Hand-made boards are sorted in with the
-        // rest, as Sevilla's "Sort pairing according to ranking" does.
+        // Boards and colours go by the standings, whatever order the field was
+        // paired in; hand-made boards are sorted in with the rest.
+        $ranking = $this->rankIndex($this->sortBy($roster, $this->scores($standings)));
+
         $sheet = [];
         foreach ($pairs as $pair) {
-            $sheet[] = ['at' => min($sheetRank[$pair[0]->id], $sheetRank[$pair[1]->id]), 'pair' => $pair, 'game' => null];
+            $sheet[] = ['at' => min($ranking[$pair[0]->id], $ranking[$pair[1]->id]), 'pair' => $pair, 'game' => null];
         }
         foreach ($fixed as $game) {
-            $at      = min($sheetRank[$game->white_season_player_id] ?? PHP_INT_MAX, $sheetRank[$game->black_season_player_id] ?? PHP_INT_MAX);
+            $at      = min($ranking[$game->white_season_player_id] ?? PHP_INT_MAX, $ranking[$game->black_season_player_id] ?? PHP_INT_MAX);
             $sheet[] = ['at' => $at, 'pair' => null, 'game' => $game];
         }
         usort($sheet, static fn (array $x, array $y) => $x['at'] <=> $y['at']);
@@ -115,7 +112,7 @@ final class KeizerPairing implements PerRoundPairing
             }
 
             [$a, $b]         = $entry['pair'];
-            [$white, $black] = $this->assignColours($a, $b, $colours, $mutual, $rank, $board);
+            [$white, $black] = $this->assignColours($a, $b, $colours, $mutual, $ranking, $board);
 
             $pairings[] = ['white' => $white->id, 'black' => $black->id, 'board' => $board++];
         }
@@ -124,11 +121,7 @@ final class KeizerPairing implements PerRoundPairing
     }
 
     /**
-     * The ranking, best first, restricted to the players actually present.
-     *
-     * A player with no standing yet — a first-timer, or anyone the ranking
-     * hasn't reached — goes to the bottom rather than being left out, so the
-     * board still gets made.
+     * The order to pair in, best first.
      *
      * @param  list<SeasonPlayer>      $roster
      * @param  list<Game>              $history
@@ -137,10 +130,23 @@ final class KeizerPairing implements PerRoundPairing
      */
     private function pairingOrder(array $roster, array $history, array $standings): array
     {
-        $metric = $this->settings->variant() === KeizerPairingVariant::Percentage
-            ? $this->percentages($roster, $history)
-            : $this->scores($standings);
+        return $this->sortBy($roster, match ($this->settings->variant()) {
+            KeizerPairingVariant::Score              => $this->scores($standings),
+            KeizerPairingVariant::Percentage         => $this->percentages($roster, $history),
+            KeizerPairingVariant::RatingTowardsScore => $this->ratingsTowardsScore($roster, $standings),
+        });
+    }
 
+    /**
+     * Best first by the given metric, then by rating. A player the metric
+     * doesn't cover sorts last rather than being left out.
+     *
+     * @param  list<SeasonPlayer>   $roster
+     * @param  array<int,int|float> $metric
+     * @return list<SeasonPlayer>
+     */
+    private function sortBy(array $roster, array $metric): array
+    {
         $ordered = $roster;
         usort($ordered, static function (SeasonPlayer $a, SeasonPlayer $b) use ($metric): int {
             $byMetric = ($metric[$b->id] ?? -INF) <=> ($metric[$a->id] ?? -INF);
@@ -163,6 +169,31 @@ final class KeizerPairing implements PerRoundPairing
         }
 
         return $scores;
+    }
+
+    /**
+     * Sevilla's "Rating towards score": `w × rating + (1 − w) × score`, with
+     * `w = 1 − games / gamesToFullScore`, never below zero.
+     *
+     * Raw numbers, not positions, so a newcomer's rating competes directly with
+     * everyone's score. Fitted to the club's 2026-27 season; byes aren't games.
+     *
+     * @param  list<SeasonPlayer>      $roster
+     * @param  list<StandingsSnapshot> $standings
+     * @return array<int,float>
+     */
+    private function ratingsTowardsScore(array $roster, array $standings): array
+    {
+        $scores = $this->scores($standings);
+        $games  = array_column($standings, 'games', 'season_player_id');
+
+        $blended = [];
+        foreach ($roster as $player) {
+            $weight               = max(0.0, 1 - ($games[$player->id] ?? 0) / $this->settings->gamesToFullScore());
+            $blended[$player->id] = $weight * $player->elo_rating + (1 - $weight) * ($scores[$player->id] ?? 0.0);
+        }
+
+        return $blended;
     }
 
     /**
@@ -220,11 +251,10 @@ final class KeizerPairing implements PerRoundPairing
      * @param  list<SeasonPlayer>                       $order
      * @param  array<int,array{last:?bool,balance:int,run:int,seq:list<bool>}> $colours
      * @param  array<string,array{count:int,last:int,plays:int}>          $meetings
-     * @param  array<int,int>                           $rank
      * @param  array<string,int>                        $categories
      * @return list<array{0:SeasonPlayer,1:SeasonPlayer}>
      */
-    private function pairs(array $order, array $colours, array $meetings, array $rank, array $categories): array
+    private function pairs(array $order, array $colours, array $meetings, array $categories): array
     {
         $paired = [];
         $pairs  = [];

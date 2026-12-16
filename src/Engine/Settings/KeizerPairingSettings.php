@@ -13,6 +13,7 @@ use SCS\Engine\Settings\Setting\Colors;
 use SCS\Engine\Settings\Setting\ColorTie;
 use SCS\Engine\Settings\Setting\ColorTiebreak;
 use SCS\Engine\Settings\Setting\GameCorrection;
+use SCS\Engine\Settings\Setting\GamesToFullScore;
 use SCS\Engine\Settings\Setting\IgnoreMildColourPrefs;
 use SCS\Engine\Settings\Setting\MaxColourDifference;
 use SCS\Engine\Settings\Setting\MaxRatingDifference;
@@ -49,6 +50,7 @@ final class KeizerPairingSettings implements TournamentPairingSettings
         private readonly KeizerPairingVariant $variant = KeizerPairingVariant::Score,
         private readonly int $scoreCorrection = ScoreCorrection::DEFAULT,
         private readonly int $gameCorrection = GameCorrection::DEFAULT,
+        private readonly int $gamesToFullScore = GamesToFullScore::DEFAULT,
         private readonly PairingAlgorithm $algorithm = PairingAlgorithm::Standard,
         private readonly int $limit = SkipLimit::DEFAULT,
         private readonly bool $strictOrder = StrictOrder::DEFAULT,
@@ -154,6 +156,11 @@ final class KeizerPairingSettings implements TournamentPairingSettings
         return $this->gameCorrection;
     }
 
+    public function gamesToFullScore(): int
+    {
+        return $this->gamesToFullScore;
+    }
+
     public function algorithm(): PairingAlgorithm
     {
         return $this->algorithm;
@@ -202,6 +209,7 @@ final class KeizerPairingSettings implements TournamentPairingSettings
             PairingVariant::KEY  => $this->variant->value,
             ScoreCorrection::KEY => $this->scoreCorrection,
             GameCorrection::KEY  => $this->gameCorrection,
+            GamesToFullScore::KEY => $this->gamesToFullScore,
             Algorithm::KEY       => $this->algorithm->value,
             SkipLimit::KEY       => $this->limit,
             StrictOrder::KEY     => $this->strictOrder,
@@ -234,6 +242,7 @@ final class KeizerPairingSettings implements TournamentPairingSettings
             (new PairingVariant())->field(),
             (new ScoreCorrection())->field(),
             (new GameCorrection())->field(),
+            (new GamesToFullScore())->field(),
             (new Algorithm())->field(),
             (new SkipLimit())->field(),
             (new StrictOrder())->field(),
@@ -272,6 +281,7 @@ final class KeizerPairingSettings implements TournamentPairingSettings
             // see its sibling.
             scoreCorrection: min((new ScoreCorrection())->normalise($values[ScoreCorrection::KEY] ?? null), $gameCorrection),
             gameCorrection:  $gameCorrection,
+            gamesToFullScore: (new GamesToFullScore())->normalise($values[GamesToFullScore::KEY] ?? null),
             algorithm:       (new Algorithm())->normalise($values[Algorithm::KEY] ?? null),
             limit:           (new SkipLimit())->normalise($values[SkipLimit::KEY] ?? null),
             strictOrder:     (new StrictOrder())->normalise($values[StrictOrder::KEY] ?? null),

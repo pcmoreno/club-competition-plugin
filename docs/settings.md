@@ -38,12 +38,18 @@ neighbours in the ranking are paired.
   *Keizer score* is the plain ranking. *Score percentage, damped* uses
   `(wins + ½ draws + score correction) / (games + game correction)`, so someone
   who has played once and won isn't paired straight against the leader.
+  *Rating towards score* (Sevilla's option of the same name) places a player
+  without games by their enrolment rating and moves towards their score with
+  every game, so a strong player who joins late meets strong opponents.
+  Whatever you pick here, boards are numbered by the Keizer ranking.
 - **Score correction** (3) — imaginary half-points added before the percentage
   is worked out. Can't exceed the game correction. Only used with the damped
   percentage.
 - **Game correction** (6) — imaginary games added before the percentage is
   worked out. Higher damps newcomers harder. Only used with the damped
   percentage.
+- **Games until score counts fully** (5) — from this many games on, only the
+  score counts. Byes aren't games. Only used with *Rating towards score*.
 
 **Algorithm**
 
