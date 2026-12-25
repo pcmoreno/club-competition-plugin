@@ -189,6 +189,7 @@ class Container
             ->addArgument(new Reference('game_repository'))
             ->addArgument(new Reference('attendance_repository'))
             ->addArgument(new Reference('standings_snapshot_repository'))
+            ->addArgument(new Reference('settings_validator'))
             ->addArgument(SCS_PLUGIN_PATH . 'fixtures');
 
         $container->register('validator', ValidatorInterface::class)

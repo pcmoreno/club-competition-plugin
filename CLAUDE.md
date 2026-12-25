@@ -817,8 +817,16 @@ Sevilla prices those rows too, so they map across rather than being noise.
 `no_show`. The export carries no labels, so these come from the club's player
 pages, and club duty's code has not appeared yet. A no-show is re-paired on the
 night, so the file holds only the games actually played; the Sunday pairing it
-replaced is not in it. There is no `.sev` importer: a file is converted to
-fixture JSON for the Import dialog first.
+replaced is not in it. There is no `.sev` importer:
+a season comes in as fixture JSON, scraped from the club's published pages.
+
+**A fixture can be a season still being played.** It carries `status: active`,
+each round's `absences` (name and bye type key) and the season's
+`pairing_settings` and `scoring_settings`, which go through `SettingsValidator`.
+`FixtureSeeder` loads finished seasons by itself after a deploy but never an
+active one: an admin loads that from the Import dialog, once, when the club
+switches. `SeasonImportService` replaces the season whole, so it refuses when the
+season already holds a round past the fixture's last.
 
 ### Tournament Contacts
 
