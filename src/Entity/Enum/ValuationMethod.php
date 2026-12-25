@@ -7,10 +7,11 @@ namespace SCS\Entity\Enum;
 /**
  * How a Keizer tournament turns a ranking into player values.
  *
- * Three are implemented. Position range spreads the field linearly between the
+ * Four are implemented. Position range spreads the field linearly between the
  * top and bottom values and is the one the club runs; the two stepped methods
  * walk a fixed step per rung from one end, reading the value at that end and
- * ignoring the other. The rest are Sevilla's remaining methods, carried so the
+ * ignoring the other; relative strength spreads values by the size of the gaps
+ * between players instead of their positions. The rest are Sevilla's remaining methods, carried so the
  * settings form shows the axis rather than pretending there is only one way to
  * do this — isImplemented() is what says which can be chosen.
  */
@@ -37,13 +38,14 @@ enum ValuationMethod: string
         };
     }
 
-    // The rating-derived methods need reference-score fields the settings form
+    // The remaining methods need reference-score fields the settings form
     // has no way to reveal conditionally yet.
     public function isImplemented(): bool
     {
         return $this === self::PositionRange
             || $this === self::PositionFromTop
-            || $this === self::PositionFromBottom;
+            || $this === self::PositionFromBottom
+            || $this === self::Strength;
     }
 
     // The stepped methods walk a fixed step per rung; the range method derives

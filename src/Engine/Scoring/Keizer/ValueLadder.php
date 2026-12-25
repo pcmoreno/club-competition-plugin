@@ -24,10 +24,11 @@ use SCS\Entity\Enum\ValuationMethod;
 final class ValueLadder
 {
     /**
-     * @param  list<int>         $rankedSeasonPlayerIds best first
+     * @param  list<int>            $rankedSeasonPlayerIds best first
+     * @param  array<int,float>|null $strengths            what the ranking was made on, or null before round 1
      * @return array<int,float>  season_player_id => value
      */
-    public function build(array $rankedSeasonPlayerIds, KeizerScoringSettings $settings): array
+    public function build(array $rankedSeasonPlayerIds, KeizerScoringSettings $settings, ?array $strengths = null): array
     {
         $count = count($rankedSeasonPlayerIds);
         if ($count === 0) {
@@ -37,14 +38,38 @@ final class ValueLadder
         $decimals   = $settings->valueDecimals();
         $multiplier = (float)$settings->valueMultiplier();
 
+        // Relative strength has nothing to measure before round 1, so it opens
+        // on the position ladder, as Sevilla does.
+        $byStrength = $settings->valuation() === ValuationMethod::Strength && ($strengths ?? []) !== [];
+
         $values = [];
         foreach ($rankedSeasonPlayerIds as $position => $seasonPlayerId) {
-            $value = $multiplier * $this->rungValue($position, $count, $settings);
+            $value = $multiplier * ($byStrength
+                ? $this->strengthValue($strengths[$seasonPlayerId] ?? 0.0, $strengths, $settings)
+                : $this->rungValue($position, $count, $settings));
 
             $values[$seasonPlayerId] = $decimals === null ? $value : round($value, $decimals);
         }
 
         return $values;
+    }
+
+    /**
+     * The strongest player is worth the top value, the weakest the bottom value,
+     * and everyone else falls between them in proportion to their strength.
+     *
+     * @param non-empty-array<int,float> $strengths
+     */
+    private function strengthValue(float $strength, array $strengths, KeizerScoringSettings $settings): float
+    {
+        $strongest = max($strengths);
+        $weakest   = min($strengths);
+        $top       = (float)$settings->topValue();
+        if ($strongest === $weakest) {
+            return $top;
+        }
+
+        return $top - ($top - $settings->bottomValue()) * ($strongest - $strength) / ($strongest - $weakest);
     }
 
     /**
